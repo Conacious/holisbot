@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: holisbot
+spec:
+  replicas: 1
+  # Never two at once: Telegram gives each update to only one poller, and the
+  # database has a single writer.
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      automountServiceAccountToken: false
+      # A summary or a trial in flight has a 90s deadline.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: holisbot
+          # CI replaces this with the digest it has just published.
+          image: ghcr.io/conacious/holisbot:unreleased
+          # Tokens, chat ids and admin ids. This repository is public, so the
+          # secret is created by hand: see deploy/README.md.
+          envFrom:
+            - secretRef:
+                name: holisbot-config
+          env:
+            # A directory the bot creates and owns: it refuses to work in one
+            # it cannot make private, and the volume's root is not its own.
+            - name: HOLISBOT_APP__DB_PATH
+              value: /data/holisbot/holisbot.db
+            - name: MPLCONFIGDIR
+              value: /tmp/matplotlib
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              memory: 512Mi
+          # Up to five minutes for a migration, with its backup, on a slow disk.
+          startupProbe:
+            exec:
+              command: [python, -m, holisbot.health, --live]
+            periodSeconds: 10
+            timeoutSeconds: 15
+            failureThreshold: 30
+          # Only a stuck event loop restarts it, never Telegram being down.
+          livenessProbe:
+            exec:
+              command: [python, -m, holisbot.health, --live]
+            periodSeconds: 60
+            timeoutSeconds: 15
+            failureThreshold: 3
+          # Database, heartbeat and Telegram: what makes a rollout "healthy".
+          readinessProbe:
+            exec:
+              command: [python, -m, holisbot.health]
+            periodSeconds: 60
+            timeoutSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: holisbot-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

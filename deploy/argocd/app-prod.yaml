@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: holisbot
+  namespace: argocd
+spec:
+  project: holisbot
+  source:
+    repoURL: https://github.com/Conacious/holisbot.git
+    # Written only by CI: rendered manifests with the image pinned by digest.
+    targetRevision: deploy
+    path: prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: holisbot
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
