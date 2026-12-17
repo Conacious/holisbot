@@ -33,7 +33,7 @@ Python 3.13, SQLite, python-telegram-bot, OpenRouter.
 | `/sobrevive [theme]` | the LLM invents a mess with the group's jobs in mind; reply to its card with a plan within 5 minutes and it decides who makes it. 10 coins to enter, survivors split the pot. `/sobrevive ranking` counts who lives and who dies |
 | `/ajustes` | what this group is like: tone, topics, inside jokes, what to avoid, and which features are on. Anyone can look, admins change it |
 | `/veto [text\|borrar]` | in private: what the bot must not joke about with me |
-| `/perfil [text\|borrar]` | my job, tastes and quirks, for `/sobrevive` to joke about. Admins can set several at once, one `Name: profile` per line |
+| `/perfil [text\|borrar]` | my job, tastes and quirks, for trials and `/sobrevive` to joke about. Admins can set several at once, one `Name: profile` per line |
 | `/perfiles` | everybody's profiles |
 | `/monedas` | balance, the daily allowance (claimed by asking), last movements and the ranking (alias `/saldo`) |
 | `/all` | mention everyone the bot has seen |
@@ -138,6 +138,12 @@ HOLISBOT_LLM__API_KEY=sk-or-v1-...
 HOLISBOT_TELEGRAM__ALLOWED_CHAT_IDS='[-1001234567890]'
 HOLISBOT_TELEGRAM__ADMIN_USER_IDS='[123456789]'
 ```
+
+To find the ids, start the bot with an empty allowlist, add it to the group and
+type `/start` there: the log shows both. Once you are an admin, the bot itself
+answers with the id of any group it does not serve yet. Turn privacy mode off in
+@BotFather first, or it will not see ordinary messages. It sets its own command
+menu in each group.
 
 `allowed_chat_ids` and `admin_user_ids` are JSON arrays. The allowlist starts
 empty on purpose: adding the bot to a group must not start archiving it, and an

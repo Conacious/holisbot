@@ -11,8 +11,8 @@ USAGE = (
     "<code>/perfil enfermera, del Betis, llega tarde a todo</code>: oficio, gustos, manías.\n"
     "<code>/perfil borrar</code>: lo quita.\n"
     "/perfiles: los de todo el grupo.\n\n"
-    "Lo ve todo el grupo y se lo paso a la IA para personalizar /sobrevive. Si hay algo "
-    "con lo que no quieres bromas, usa /veto en privado."
+    "Lo ve todo el grupo y se lo paso a la IA para personalizar los juicios y /sobrevive. Si "
+    "hay algo con lo que no quieres bromas, usa /veto en privado."
 )
 
 
