@@ -1,0 +1,28 @@
+services:
+  holisbot:
+    build: .
+    container_name: holisbot
+    restart: unless-stopped
+    init: true
+    # A background summary has a 90s deadline; give it time to finish (and the
+    # database to close cleanly) before Docker sends SIGKILL.
+    stop_grace_period: 120s
+    env_file: .env
+    environment:
+      # Keep the database on the volume, not in the image layer.
+      HOLISBOT_APP__DB_PATH: /app/data/holisbot.db
+    volumes:
+      - holisbot-data:/app/data
+      # Optional: mount a local config.toml read-only. Not required; the image
+      # is configured through .env / environment variables alone. This is only
+      # useful to mirror a `make run` setup.
+      # - ./config.toml:/app/config.toml:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    mem_limit: 512m
+
+volumes:
+  holisbot-data:
