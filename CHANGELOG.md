@@ -21,3 +21,4 @@ Primera versión de Holisbot, a partir de statisbot (ver `NOTICE.md`).
 - El menú de comandos se configura solo en cada grupo, según lo que tenga encendido.
 - Al entrar en un grupo, el bot explica los primeros pasos. En uno sin autorizar,
   `/start` le dice su ID al admin y deja los dos ID en el log.
+- Python 3.15.

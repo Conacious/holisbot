@@ -3,7 +3,7 @@ name = "holisbot"
 version = "0.1.0"
 description = "Telegram bot for a group of friends: games, coins, plans and statistics"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.15"
 license = "GPL-3.0-only"
 dependencies = [
     "aiosqlite>=0.22.1",
@@ -26,7 +26,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py315"
 extend-exclude = [".venv"]
 
 [tool.ruff.lint]
@@ -57,7 +57,7 @@ ignore = [
 known-first-party = ["holisbot"]
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.15"
 strict = true
 files = ["holisbot"]
 warn_unused_ignores = true

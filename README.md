@@ -7,7 +7,7 @@ reminders, plus the statistics of who talks most and when. It speaks Spanish.
 Each group makes it its own from Telegram: tone, inside jokes, who everybody is,
 what not to joke about and which features are on. None of that is ever in the code.
 
-Python 3.13, SQLite, python-telegram-bot, OpenRouter.
+Python 3.15, SQLite, python-telegram-bot, OpenRouter.
 
 ## What it does
 
@@ -115,7 +115,7 @@ Rules that keep it testable:
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.13 is installed
+Requires [uv](https://docs.astral.sh/uv/). Python 3.15 is installed
 automatically.
 
 ```bash

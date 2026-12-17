@@ -820,7 +820,7 @@ def _usage_cost(usage: Any) -> float | None:
         return None
     try:
         return float(cost)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
