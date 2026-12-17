@@ -14,6 +14,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity, 
 from telegram.ext import ContextTypes
 
 from holisbot.context import AppContext
+from holisbot.db.profiles import ProfileRepository
 from holisbot.db.trials import TrialRepository
 from holisbot.domain.trials import (
     AppealResult,
@@ -84,6 +85,7 @@ class TrialHandlers(BaseHandler):
             self.app.prefs,
             self.app.clock,
             self.app.flavour,
+            ProfileRepository(self.app.db),
             judge,
         )
 

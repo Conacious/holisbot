@@ -6,7 +6,7 @@ import logging
 from collections.abc import Mapping
 
 from holisbot.domain.answers import extract_json
-from holisbot.domain.flavour import context_block, vetoes_for
+from holisbot.domain.flavour import about_those, context_block
 from holisbot.domain.ports import FlavourStore, ProfileStore, SurvivalStore
 from holisbot.domain.survival import (
     Game,
@@ -64,7 +64,7 @@ class SurvivalService:
         style = await self._flavour.style(chat_id)
         prompt = "\n".join(
             [
-                context_block(style, vetoes_for(cast, await self._flavour.vetoes(chat_id))),
+                context_block(style, about_those(cast, await self._flavour.vetoes(chat_id))),
                 scenario_prompt(
                     theme,
                     [(name, profiles[user_id]) for user_id, name in cast.items()],
@@ -106,7 +106,7 @@ class SurvivalService:
         labels = label_players(game)
         style = await self._flavour.style(game.chat_id)
         players = {user_id: names.get(user_id, "") for user_id in game.user_ids()}
-        vetoes = vetoes_for(players, await self._flavour.vetoes(game.chat_id))
+        vetoes = about_those(players, await self._flavour.vetoes(game.chat_id))
         plans = fate_prompt(game, names, await self._profiles.all(game.chat_id))
         prompt = f"{context_block(style, vetoes)}\n{plans}".strip()
         for _ in range(ATTEMPTS):

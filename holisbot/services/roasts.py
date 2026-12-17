@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from typing import Protocol, runtime_checkable
 
 from holisbot.db.roasts import RoastRepository
-from holisbot.domain.flavour import GroupStyle, context_block, vetoes_for
+from holisbot.domain.flavour import GroupStyle, about_those, context_block
 from holisbot.domain.ports import ActivityStore, FlavourStore, PrefsStore, UserStore
 from holisbot.domain.prefs import JOKES_PREF, PREF_ON
 from holisbot.domain.roasts import (
@@ -88,7 +88,7 @@ class RoastService:
                 # Only the red lines: the rest of the group's style would invite
                 # the model to go beyond the numbers.
                 avoid = GroupStyle(avoid=(await self._flavour.style(chat_id)).avoid)
-                vetoes = vetoes_for(
+                vetoes = about_those(
                     {target.user_id: target.name}, await self._flavour.vetoes(chat_id)
                 )
                 prompt = f"{context_block(avoid, vetoes)}\n{roast_prompt(target)}".strip()

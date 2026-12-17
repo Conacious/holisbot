@@ -89,10 +89,14 @@ def voice(tone: Tone) -> str:
     return f"{_TONES[tone]}\n{_LIMITS}"
 
 
-def context_block(style: GroupStyle, vetoes: Sequence[tuple[str, str]] = ()) -> str:
-    """The group and its red lines as data; ``vetoes`` are ``(name, veto)``.
+def context_block(
+    style: GroupStyle,
+    vetoes: Sequence[tuple[str, str]] = (),
+    people: Sequence[tuple[str, str]] = (),
+) -> str:
+    """The group and its red lines as data: ``(name, veto)`` and ``(name, profile)``.
 
-    Pass only the vetoes of people the prompt already names: nobody else's
+    Pass only those of people the prompt already names: nobody else's
     business has to leave the database.
     """
     group = [
@@ -104,6 +108,7 @@ def context_block(style: GroupStyle, vetoes: Sequence[tuple[str, str]] = ()) -> 
         )
         if value
     ]
+    group += [f"- {clean_setting(name, 40)}: {clean_setting(profile)}" for name, profile in people]
     banned = [f"- Para todos: {style.avoid}"] if style.avoid else []
     banned += [f"- Sobre {clean_setting(name, 40)}: {veto}" for name, veto in vetoes]
     blocks = []
@@ -114,5 +119,6 @@ def context_block(style: GroupStyle, vetoes: Sequence[tuple[str, str]] = ()) -> 
     return "\n".join(blocks)
 
 
-def vetoes_for(names: Mapping[int, str], vetoes: Mapping[int, str]) -> list[tuple[str, str]]:
-    return [(name, vetoes[user_id]) for user_id, name in names.items() if user_id in vetoes]
+def about_those(names: Mapping[int, str], texts: Mapping[int, str]) -> list[tuple[str, str]]:
+    """The vetoes or profiles of the people in ``names``, by name."""
+    return [(name, texts[user_id]) for user_id, name in names.items() if user_id in texts]

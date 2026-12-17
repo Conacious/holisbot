@@ -36,6 +36,7 @@ from holisbot.context import AppContext
 from holisbot.domain.modules import Module
 from holisbot.handlers import Handlers, build_handlers
 from holisbot.handlers.flavour import VETO_PAYLOAD
+from holisbot.handlers.menu import publish_menus
 from holisbot.handlers.modules import gated
 from holisbot.handlers.porras import CALLBACK_PATTERN as PORRA_CALLBACK_PATTERN
 from holisbot.handlers.quedadas import CALLBACK_PATTERN as QUEDADA_CALLBACK_PATTERN
@@ -80,6 +81,7 @@ async def _post_init(application: TelegramApp) -> None:
         await handlers.jobs.catch_up(application)
     except Exception:
         logger.exception("catch-up delivery failed; continuing to poll")
+    await publish_menus(application.bot, context)
     logger.info(
         "ready: tz=%s db=%s llm=%s",
         context.settings.app.tz,
@@ -203,6 +205,9 @@ def _register_handlers(application: TelegramApp, handlers: Handlers) -> None:
         CallbackQueryHandler(handlers.survival.callback, pattern=SURVIVAL_CALLBACK_PATTERN)
     )
 
+    application.add_handler(
+        MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, handlers.misc.joined)
+    )
     application.add_handler(MessageHandler(MESSAGE_FILTER, handlers.ingest.message))
     application.add_handler(
         MessageHandler(filters.UpdateType.EDITED_MESSAGE, handlers.ingest.edited)

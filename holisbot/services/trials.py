@@ -7,8 +7,8 @@ from datetime import datetime, timedelta
 
 from holisbot.db.trials import TrialRepository
 from holisbot.domain.answers import extract_json
-from holisbot.domain.flavour import context_block, vetoes_for
-from holisbot.domain.ports import FlavourStore, MessageStore, PrefsStore
+from holisbot.domain.flavour import about_those, context_block
+from holisbot.domain.ports import FlavourStore, MessageStore, PrefsStore, ProfileStore
 from holisbot.domain.prefs import JOKES_PREF, PREF_OFF
 from holisbot.domain.time import ChatClock
 from holisbot.domain.trials import (
@@ -43,9 +43,11 @@ class TrialService:
         prefs: PrefsStore,
         clock: ChatClock,
         flavour: FlavourStore,
+        profiles: ProfileStore,
         judge: GameLLM | None,
     ) -> None:
         self._flavour = flavour
+        self._profiles = profiles
         self._repo = repo
         self._messages = messages
         self._prefs = prefs
@@ -92,9 +94,10 @@ class TrialService:
 
         names = participant_names(evidence)
         style = await self._flavour.style(chat_id)
-        vetoes = vetoes_for(names, await self._flavour.vetoes(chat_id))
+        vetoes = about_those(names, await self._flavour.vetoes(chat_id))
         case = judge_prompt(evidence, labels, motive=motive, required=required)
-        prompt = f"{context_block(style, vetoes)}\n{case}".strip()
+        people = about_those(names, await self._profiles.all(chat_id))
+        prompt = f"{context_block(style, vetoes, people)}\n{case}".strip()
         for _ in range(JUDGE_ATTEMPTS):
             raw = await self._judge.play(
                 system=judge_system(style.tone),

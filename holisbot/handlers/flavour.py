@@ -15,6 +15,7 @@ from holisbot.context import AppContext
 from holisbot.domain.flavour import MAX_VETO, StyleField, Tone, clean_setting
 from holisbot.domain.modules import Module
 from holisbot.handlers.base import BaseHandler
+from holisbot.handlers.menu import publish_menu
 from holisbot.rendering.flavour import SETTINGS_USAGE, own_veto_text, settings_text
 
 VETO_PAYLOAD = "veto"
@@ -54,6 +55,7 @@ class FlavourHandlers(BaseHandler):
         now = self.app.clock.now()
         if name in SWITCHES and value.casefold() in set(Module):
             await self._repo.set_module(chat_id, Module(value.casefold()), SWITCHES[name], now)
+            await publish_menu(context.bot, self.app, chat_id)
         elif name == "tono" and value.casefold() in set(Tone):
             await self._repo.set_tone(chat_id, Tone(value.casefold()), now)
         elif name in set(StyleField) and value:
