@@ -52,8 +52,8 @@ jobs:
       - name: Tests
         run: uv run pytest
 
-  image:
-    name: Build image (${{ matrix.arch }})
+  build:
+    name: Build (${{ matrix.arch }})
     # Each one on its own hardware: the smoke test runs what was built.
     strategy:
       matrix:
@@ -98,6 +98,17 @@ jobs:
               await db.close()
           asyncio.run(main())
           "
+
+  # The one check that main requires: both builds, or nothing is merged.
+  image:
+    name: Build image
+    if: always()
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.build.result }}
 
   publish:
     name: Publish image
