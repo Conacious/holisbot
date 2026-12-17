@@ -163,6 +163,7 @@ def _register_handlers(application: TelegramApp, handlers: Handlers) -> None:
     application.add_handler(CommandHandler(["monedas", "saldo"], handlers.coins.wallet))
     application.add_handler(CommandHandler("juicios", on(Module.TRIALS, handlers.trials.records)))
     application.add_handler(CommandHandler("ajustes", handlers.flavour.settings))
+    application.add_handler(CommandHandler("frases", handlers.flavour.lines))
     application.add_handler(CommandHandler("veto", handlers.flavour.veto))
     application.add_handler(CommandHandler("perfil", handlers.profiles.profile))
     application.add_handler(CommandHandler("perfiles", handlers.profiles.profiles))
@@ -177,6 +178,12 @@ def _register_handlers(application: TelegramApp, handlers: Handlers) -> None:
     )
     application.add_handler(
         CommandHandler("sobrevive", on(Module.SURVIVAL, handlers.survival.survive), filters=once)
+    )
+    application.add_handler(
+        CommandHandler("quien", on(Module.WHO, handlers.questions.who), filters=once)
+    )
+    application.add_handler(
+        CommandHandler("vacila", on(Module.JABS, handlers.jabs.jab), filters=once)
     )
 
     application.add_handler(CallbackQueryHandler(handlers.summary.callback, pattern=r"^sum:"))

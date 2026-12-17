@@ -1,0 +1,23 @@
+name: Fallo
+description: Algo no funciona
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Esto es público. Quita nombres, mensajes, tokens e identificadores de chat.
+  - type: textarea
+    id: what
+    attributes:
+      label: ¿Qué hiciste y qué pasó?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: ¿Qué esperabas?
+  - type: textarea
+    id: logs
+    attributes:
+      label: Registro
+      description: Lo que diga /logs, ya revisado.
+      render: text

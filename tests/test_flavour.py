@@ -29,7 +29,7 @@ from holisbot.domain.flavour import (
     voice,
 )
 from holisbot.domain.modules import Module
-from holisbot.domain.survival import OPEN_FOR, Scenario, fate_system, scenario_system
+from holisbot.domain.survival import Scenario, fate_system, scenario_system
 from holisbot.domain.trials import judge_system
 from holisbot.handlers.flavour import FlavourHandlers
 from holisbot.handlers.menu import publish_menus
@@ -38,6 +38,7 @@ from holisbot.handlers.modules import GatedTask, gated
 from holisbot.rendering.menu import menu
 from holisbot.rendering.reports import help_text
 from holisbot.services.survival import SurvivalService
+from tests.conftest import ANTE, OPEN_FOR
 
 CHAT, OTHER_CHAT, STRANGE_CHAT = -100, -200, -999
 ANA, LUIS, ADMIN = 1, 2, 99
@@ -171,7 +172,7 @@ async def test_the_model_gets_the_style_and_only_the_vetoes_of_who_is_named(
 
     game = await games.create(CHAT, LUIS, Scenario("T", "M"), NOW + OPEN_FOR, NOW)
     assert game is not None
-    await games.submit(game.id, LUIS, "corro", NOW)
+    await games.submit(game.id, LUIS, "corro", NOW, ante=ANTE)
     judging = await games.start_judging(game.id, NOW)
     assert judging is not None
     await service.judge(judging, {LUIS: "Luis"})

@@ -13,6 +13,7 @@ from typing import Protocol
 
 from holisbot.domain.activity import ActivityEvent, MemberActivity, MemberDayActivity
 from holisbot.domain.flavour import GroupStyle
+from holisbot.domain.house import LineKind, Rule
 from holisbot.domain.models import IngestResult, Message, UserCount
 from holisbot.domain.privacy import ForgetReport, ProgressionReport, RetentionReport
 from holisbot.domain.profiles import Member
@@ -226,7 +227,9 @@ class SurvivalStore(Protocol):
 
     async def set_message_id(self, game_id: int, message_id: int) -> None: ...
 
-    async def submit(self, game_id: int, user_id: int, plan: str, now: datetime) -> SubmitResult:
+    async def submit(
+        self, game_id: int, user_id: int, plan: str, now: datetime, *, ante: int
+    ) -> SubmitResult:
         """Store or replace a plan. The ante is taken once, with the first."""
         ...
 
@@ -259,3 +262,7 @@ class FlavourStore(Protocol):
     async def style(self, chat_id: int) -> GroupStyle: ...
 
     async def vetoes(self, chat_id: int) -> dict[int, str]: ...
+
+    async def rule(self, chat_id: int, rule: Rule) -> int: ...
+
+    async def texts(self, chat_id: int, kind: LineKind) -> list[str]: ...

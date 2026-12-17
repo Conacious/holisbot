@@ -14,12 +14,14 @@ from datetime import date, datetime, timedelta
 
 from holisbot.config import SilenceConfig
 from holisbot.db.silence import LastMessageRepository
+from holisbot.domain.house import LineKind
 from holisbot.domain.models import Message
-from holisbot.domain.ports import JobRunStore, MessageStore, UserStore
+from holisbot.domain.ports import FlavourStore, JobRunStore, MessageStore, UserStore
 from holisbot.domain.silence import period_key, silence_due
 from holisbot.domain.time import ChatClock
 from holisbot.rendering.silence import (
-    silence_canned_text,
+    DEAD_CHAT_LINES,
+    silence_line_text,
     silence_quote_text,
 )
 from holisbot.services.moments import Moment, first_quotable
@@ -48,6 +50,7 @@ class SilenceService:
         jobs: JobRunStore,
         clock: ChatClock,
         config: SilenceConfig,
+        flavour: FlavourStore,
         *,
         chat_ids: Sequence[int],
         retention_days: int,
@@ -58,6 +61,7 @@ class SilenceService:
         self._jobs = jobs
         self._clock = clock
         self._config = config
+        self._flavour = flavour
         self._chat_ids = tuple(sorted(chat_ids))
         self._retention_days = retention_days
 
@@ -107,10 +111,14 @@ class SilenceService:
 
     async def render(self, chat_id: int, last: datetime, now: datetime, rng: random.Random) -> str:
         hours = int((now - last).total_seconds() // 3600)
+        own = await self._flavour.texts(chat_id, LineKind.NUDGE)
+        # Half the time, or an old enough chat would never see its own lines.
+        if own and rng.random() < 0.5:
+            return silence_line_text(hours, rng.choice(own))
         quote = await self.old_quote(chat_id, self._clock.local_date(now), rng)
         if quote is not None:
             return silence_quote_text(quote, hours)
-        return silence_canned_text(hours, rng)
+        return silence_line_text(hours, rng.choice(own or DEAD_CHAT_LINES))
 
     async def old_quote(self, chat_id: int, today: date, rng: random.Random) -> Message | None:
         """A random quotable message from a week to a year ago, if retention kept one.

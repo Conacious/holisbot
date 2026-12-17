@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from holisbot.db.trials import TrialRepository
 from holisbot.domain.answers import extract_json
 from holisbot.domain.flavour import about_those, context_block
+from holisbot.domain.house import Rule
 from holisbot.domain.ports import FlavourStore, MessageStore, PrefsStore, ProfileStore
 from holisbot.domain.prefs import JOKES_PREF, PREF_OFF
 from holisbot.domain.time import ChatClock
@@ -115,7 +116,13 @@ class TrialService:
             if isinstance(verdict, Refusal):
                 return verdict
             if verdict is not None:
-                return await self._repo.create(chat_id, requester_id, verdict, now)
+                return await self._repo.create(
+                    chat_id,
+                    requester_id,
+                    verdict,
+                    now,
+                    fine=await self._flavour.rule(chat_id, Rule.FINE),
+                )
             # What it said quotes the chat, so only its shape is logged.
             logger.warning(
                 "unusable ruling for chat %s: %s chars, %s",

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import defaultdict
+from datetime import timedelta
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
 from telegram.constants import ReactionEmoji
@@ -18,11 +19,11 @@ from telegram.ext import ContextTypes
 from holisbot.context import AppContext
 from holisbot.db.profiles import ProfileRepository
 from holisbot.db.survival import SurvivalRepository
+from holisbot.domain.house import Rule
 from holisbot.domain.survival import (
     MAX_PLAN,
     MAX_PLAYERS,
     MIN_PLAYERS,
-    OPEN_FOR,
     Game,
     Scenario,
     SubmitResult,
@@ -130,7 +131,9 @@ class SurvivalHandlers(BaseHandler):
                 await self._replace(context, chat_id, placeholder, problem_text(scenario))
                 return
             now = self.app.clock.now()
-            game = await self._games.create(chat_id, user_id, scenario, now + OPEN_FOR, now)
+            minutes = await self.app.flavour.rule(chat_id, Rule.MINUTES)
+            closes_at = now + timedelta(minutes=minutes)
+            game = await self._games.create(chat_id, user_id, scenario, closes_at, now)
             if game is None:
                 await self._replace(context, chat_id, placeholder, LIVE_TEXT)
                 return
@@ -148,7 +151,9 @@ class SurvivalHandlers(BaseHandler):
             self._inflight.discard(chat_id)
 
     async def _publish(self, context: BotSender, game: Game, placeholder: int | None) -> None:
-        text, markup = game_card(game, {}, now=self.app.clock.now()), close_markup(game)
+        ante = await self.app.flavour.rule(game.chat_id, Rule.ANTE)
+        text = game_card(game, {}, now=self.app.clock.now(), ante=ante)
+        markup = close_markup(game)
         if placeholder is not None:
             # Saved before the card shows, so the fastest reply already counts.
             await self._games.set_message_id(game.id, placeholder)
@@ -194,7 +199,8 @@ class SurvivalHandlers(BaseHandler):
         now = self.app.clock.now()
         # The card shows names, even if ingest failed to store this message.
         await self.app.users.touch(chat_id, user.id, user.full_name, user.username, now)
-        result = await self._games.submit(game.id, user.id, plan, now)
+        ante = await self.app.flavour.rule(chat_id, Rule.ANTE)
+        result = await self._games.submit(game.id, user.id, plan, now, ante=ante)
         if result is SubmitResult.CLOSED:
             await self.reply(update, LATE_TEXT)
         elif result is SubmitResult.FULL:
@@ -219,7 +225,8 @@ class SurvivalHandlers(BaseHandler):
                 return
             names = await self.app.users.names(current.chat_id, current.user_ids())
             if current.status is SurvivalStatus.OPEN:
-                text = game_card(current, names, now=self.app.clock.now())
+                ante = await self.app.flavour.rule(current.chat_id, Rule.ANTE)
+                text = game_card(current, names, now=self.app.clock.now(), ante=ante)
                 markup = close_markup(current)
             elif current.status is SurvivalStatus.JUDGING:
                 text, markup = judging_card(current, names), None

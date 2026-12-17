@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from holisbot.domain.coins import DAILY_ALLOWANCE, DUEL_REWARD, Reason, Wallet
+from holisbot.domain.coins import DUEL_REWARD, Reason, Wallet
 from holisbot.rendering.format import plural
 from holisbot.rendering.titles import display_name
 
@@ -36,7 +36,7 @@ def wallet_text(
 ) -> str:
     lines = [f"🪙 Tienes <b>{coins(wallet.balance)}</b>."]
     if wallet.claimed_today:
-        lines.append(f"Has fichado: +{DAILY_ALLOWANCE} de la paga de hoy. Vuelve mañana.")
+        lines.append(f"Has fichado: +{wallet.claimed_today} de la paga de hoy. Vuelve mañana.")
     else:
         lines.append("La paga de hoy ya la has cobrado.")
     if wallet.movements:
@@ -48,8 +48,8 @@ def wallet_text(
         lines.append(f"{badge} {display_name(names.get(user_id, ''))}: {balance}")
     lines += [
         "",
-        f"<i>Se ganan con /misiones, ganando el /duelo ({DUEL_REWARD}), los /juicio y las "
-        "/porra. No valen para nada. Como las cripto.</i>",
+        f"<i>Se ganan pasando por aquí cada día y ganando el /duelo ({DUEL_REWARD}), los /juicio, "
+        "las /porra y /sobrevive. No valen para nada. Como las cripto.</i>",
     ]
     return "\n".join(lines)
 

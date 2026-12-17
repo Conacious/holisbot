@@ -1,0 +1,29 @@
+# Compañeros de piso. Copia este bloque [group] en tu config.toml.
+
+[group]
+tone = "picante"
+persona = "la presidenta de la comunidad de vecinos: todo lo apunta, todo lo lleva a junta"
+about = "compañeros de piso, con una nevera y demasiadas opiniones"
+topics = "turnos de limpieza, la lavadora, quién se ha comido qué, planes de domingo"
+avoid = "lo que paga o debe cada uno"
+on = ["sorteo"]
+
+[group.rules]
+multa = 30
+
+[group.lines]
+pregunta = [
+    "¿Quién deja el rollo de papel con una sola hoja?",
+    "¿Quién diría que los platos «están en remojo»?",
+    "¿Quién se ha comido el último yogur y no lo va a confesar?",
+    "¿Quién pone una lavadora y se olvida de que existe?",
+]
+marron = [
+    "la lavadora ha cobrado vida",
+    "el casero viene en diez minutos",
+    "se ha ido la luz y alguien tenía que pagarla",
+]
+silencio = [
+    "Mucho silencio. ¿Quién ha roto algo?",
+    "Nadie dice nada, así que supongo que la basura se ha bajado sola.",
+]

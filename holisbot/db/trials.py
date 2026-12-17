@@ -20,7 +20,6 @@ from holisbot.domain.trials import (
     APPEAL_VOTE,
     APPEAL_WINDOW,
     CONTEMPT_FINE,
-    TRIAL_FINE,
     AppealResult,
     AppealVote,
     ClosedAppeal,
@@ -78,7 +77,13 @@ class TrialRepository:
         self._db = db
 
     async def create(
-        self, chat_id: int, requester_user_id: int, verdict: Verdict, now: datetime
+        self,
+        chat_id: int,
+        requester_user_id: int,
+        verdict: Verdict,
+        now: datetime,
+        *,
+        fine: int,
     ) -> JudgedTrial:
         """Store the ruling and collect the fines."""
         async with self._db.transaction() as connection:
@@ -87,7 +92,7 @@ class TrialRepository:
                 chat_id,
                 verdict.loser_user_id,
                 verdict.winner_user_id,
-                TRIAL_FINE,
+                fine,
                 Reason.TRIAL,
                 now,
             )
@@ -181,7 +186,9 @@ class TrialRepository:
             )
         return VoteResult.COUNTED
 
-    async def close_appeal(self, chat_id: int, trial_id: int, now: datetime) -> ClosedAppeal | None:
+    async def close_appeal(
+        self, chat_id: int, trial_id: int, now: datetime, *, fine: int
+    ) -> ClosedAppeal | None:
         """Count the votes and settle, once. None if it was not under appeal.
 
         Overturned: the parties swap, the original fine goes back and the new
@@ -195,7 +202,7 @@ class TrialRepository:
             winner, loser = trial.winner_user_id, trial.loser_user_id
             if tally.overturned:
                 winner, loser = loser, winner
-                amount = trial.stake + TRIAL_FINE
+                amount = trial.stake + fine
                 status = TrialStatus.OVERTURNED
             else:
                 amount = APPEAL_COST

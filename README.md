@@ -5,7 +5,8 @@ bets and survival games judged by an LLM, a coin economy, weekly duels, plans an
 reminders, plus the statistics of who talks most and when. It speaks Spanish.
 
 Each group makes it its own from Telegram: tone, inside jokes, who everybody is,
-what not to joke about and which features are on. None of that is ever in the code.
+what not to joke about, the rules of the games and which features are on. None of
+that is ever in the code: see [docs/personalizar.md](docs/personalizar.md).
 
 Python 3.15, SQLite, python-telegram-bot, OpenRouter.
 
@@ -30,10 +31,13 @@ Python 3.15, SQLite, python-telegram-bot, OpenRouter.
 | `/juicio [@a @b] [reason]` | the LLM rules on the last two hours' quarrel, or on the one around the message you reply to: winner, worst fallacy, sentence. The loser pays 20 coins and can appeal once within 24 h to a group vote |
 | `/juicios` | trials won and lost per member |
 | `/porra [bet]` | bet coins with buttons. Free text (or a reply to somebody's boast) goes through the LLM; `/porra 2h ¿Quién gana? \| Madrid \| Barça` does not. On its own, lists the active ones |
-| `/sobrevive [theme]` | the LLM invents a mess with the group's jobs in mind; reply to its card with a plan within 5 minutes and it decides who makes it. 10 coins to enter, survivors split the pot. `/sobrevive ranking` counts who lives and who dies |
-| `/ajustes` | what this group is like: tone, topics, inside jokes, what to avoid, and which features are on. Anyone can look, admins change it |
+| `/sobrevive [theme]` | the LLM invents a mess with the group's jobs in mind; reply to its card with a plan within 5 minutes and it decides who makes it. 10 coins to enter, survivors split the pot; the group can change both. `/sobrevive ranking` counts who lives and who dies |
+| `/quien [question]` | "who is most likely to...?" as an open Telegram poll among whoever wrote in the last 14 days; on its own, the bot asks, the group's own questions first. No LLM, nothing stored |
+| `/vacila [who]` | a jab made to measure: at somebody, at the author of the message you reply to, or at yourself. Without an LLM it uses a canned line |
+| `/ajustes` | what this group is like: tone, the bot's character, topics, inside jokes, what to avoid, the rules of the games and which features are on. Anyone can look, admins change it |
+| `/frases` | the group's own questions, `/sobrevive` themes and lines for when it goes quiet; admins change them |
 | `/veto [text\|borrar]` | in private: what the bot must not joke about with me |
-| `/perfil [text\|borrar]` | my job, tastes and quirks, for trials and `/sobrevive` to joke about. Admins can set several at once, one `Name: profile` per line |
+| `/perfil [text\|+ text\|borrar]` | my job, tastes and quirks, for trials, `/sobrevive` and `/vacila` to joke about; `+` adds a detail. Admins can set several at once, one `Name: profile` per line |
 | `/perfiles` | everybody's profiles |
 | `/monedas` | balance, the daily allowance (claimed by asking), last movements and the ranking (alias `/saldo`) |
 | `/all` | mention everyone the bot has seen |
@@ -66,12 +70,17 @@ Scheduled work, all in the configured timezone:
 ## Making it yours
 
 Everything here is per chat, typed in Telegram and stored in the database. No
-redeploy, no file to keep secret, and `/forget` can find it.
+redeploy and no file to keep secret. What a chat has not set comes from `[group]`
+in the configuration, for whoever runs the bot for several groups or prefers a
+file: [`examples/`](examples) has a few to start from. Profiles and vetoes are the
+exception, only in Telegram, so that `/forget` always finds them.
 
 | | Who writes it | Who sees it |
 |---|---|---|
 | `/ajustes tono suave\|picante\|salvaje` | admins | the group |
-| `/ajustes grupo\|temas\|bromas\|evitar <text>` | admins | the group, the LLM |
+| `/ajustes personaje\|grupo\|temas\|bromas\|evitar <text>` | admins | the group, the LLM |
+| `/ajustes regla multa\|entrada\|paga\|minutos <number>` | admins | the group |
+| `/frases pregunta\|marron\|silencio <text>` | admins | the group; the LLM, only the themes |
 | `/ajustes activar\|apagar <feature>` | admins | the group |
 | `/perfil` | each member, or an admin for several | the group, the LLM |
 | `/veto`, in a private chat with the bot | each member | only them, and the LLM when they are in a game |
@@ -80,7 +89,7 @@ A veto outranks everything an admin writes, and only goes to the provider in
 prompts that name its owner. It is an instruction to a model, not a filter: it
 makes a slip unlikely, not impossible.
 
-Features: `resumen`, `juicio`, `porra`, `sobrevive`, `duelos`, `apodos`, `rachas`,
+Features: `resumen`, `juicio`, `porra`, `sobrevive`, `quien`, `vacila`, `duelos`, `apodos`, `rachas`,
 `momento`, `wrapped`, `quedadas` and `recordatorios` start on; `roast`,
 `monologos`, `silencio`, `sorteo`, `taldia` and `hall` start off. The roast and the
 monologue callouts also need each member's `/bromas on`.
@@ -124,6 +133,8 @@ make check       # ruff + mypy + pytest
 make test        # pytest only
 make run         # python -m holisbot
 ```
+
+To add something, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Configuration
 
@@ -249,12 +260,20 @@ plans, a failed LLM call or a game interrupted by a restart, every ante goes
 back and the bot says so. When a game ends its copy of the plans is erased and the
 stories are only in the chat: the database keeps who lived, who died and the title.
 
-Profiles (`/perfil`) are personal data: free text of up to 200 characters about
+Profiles (`/perfil`) are personal data: free text of up to 400 characters about
 what somebody does, written by them or by an admin. They are stored in the
 database, visible to the group with `/perfiles`, and sent with display names to
 the LLM provider when a game is invented or judged, under the same ZDR policy as
 everything else. `/perfil borrar` deletes yours, and so does `/forget`, after
 which nobody can write you another. Keep real ones out of this repository.
+
+`/vacila` sends the LLM the target's name, profile, veto and week in numbers, the
+message replied to, and the name, profile and veto of whoever asked, who may get
+some of it back. Nothing is stored. Like trials it is on by default, and `/bromas
+off` keeps a member out of it and of `/quien`.
+
+`/frases` lives in `chat_lines`, without saying who wrote each one: they are the
+group's, like its settings, and `/forget` does not touch them.
 
 `local_date` and `local_hour` are the columns the daily, weekly, top and chart queries use. On a DST day
 the local day is 23 or 25 hours long; reports filter on those columns, and only
@@ -353,7 +372,7 @@ caps both prompt and completion at that figure. `policy = "non_zdr_fallback"`
 is an escape hatch: it still sends `data_collection: "deny"` but drops the ZDR
 and price constraints, so it is not the strict guarantee.
 
-`/juicio`, `/porra` and `/sobrevive` use the `game` role, tagged `purpose = 'game'`, with their
+`/juicio`, `/porra`, `/sobrevive` and `/vacila` use the `game` role, tagged `purpose = 'game'`, with their
 own sub-cap (`games_budget_usd`, default $0.40) inside `monthly_budget_usd`.
 Discovery ranks by price, and the cheapest model is rarely the funniest, so the
 role has a `prefer` list: tried in order, only with models discovery already

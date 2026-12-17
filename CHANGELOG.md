@@ -22,3 +22,14 @@ Primera versión de Holisbot, a partir de statisbot (ver `NOTICE.md`).
 - Al entrar en un grupo, el bot explica los primeros pasos. En uno sin autorizar,
   `/start` le dice su ID al admin y deja los dos ID en el log.
 - Python 3.15.
+- `/quien`: «¿quién es más probable que…?», en una encuesta con los votos a la vista.
+  Sin IA y sin guardar nada.
+- `/vacila`: una pulla a medida con el perfil, lo último que ha dicho y su semana.
+  Respeta `/bromas off` y `/veto`.
+- `/ajustes personaje`: cómo habla la IA en los juegos.
+- `/ajustes regla`: la multa, la entrada, la paga y los minutos de cada partida.
+- `/frases`: preguntas, marrones y frases propias de cada grupo.
+- `/perfil + detalle` añade sin reescribir, y caben 400 letras.
+- `[group]` en la configuración: cómo empieza cada grupo, con ejemplos en `examples/`.
+- `/monedas` ya no manda a `/misiones`, que no existe.
+- Guía para contribuir y plantillas.

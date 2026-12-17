@@ -228,7 +228,12 @@ def privacy_text(
         "archivo como cualquier otro.\n\n"
         "Lo que pongas en /veto solo lo ves tú. La IA lo recibe cuando sales en un "
         "juego o en el roast, para que lo evite, y se borra con /veto borrar o "
-        "/forget. Los /ajustes del grupo los ve cualquiera y también van a la IA.\n\n"
+        "/forget. Los /ajustes y las /frases son del grupo: los ve cualquiera, los ajustes y los "
+        "temas de /sobrevive van a la IA, y /forget no los borra.\n\n"
+        "Para una pulla de /vacila, la IA recibe el nombre, el perfil y los números de la semana "
+        "de esa persona, el mensaje al que se responda, y el nombre y el perfil de quien la pide. "
+        "No se guarda. Con /bromas off nadie puede pedir una sobre ti, ni sales en /quien, que es "
+        "una encuesta normal de Telegram con los votos a la vista.\n\n"
         "El salón de la fama (/hall) no guarda nada aparte: cada récord se "
         "calcula al pedirlo con los metadatos de actividad, y el del mensaje más "
         "largo con los mensajes que aún guardo (solo su longitud, nunca el texto). "
@@ -416,12 +421,21 @@ _HELP: tuple[tuple[Module | None, str], ...] = (
     ),
     (
         Module.SURVIVAL,
-        "/sobrevive [tema] — un marrón mortal y cinco minutos para "
+        "/sobrevive [tema] — un marrón mortal y unos minutos para "
         "responder con tu plan; <code>/sobrevive ranking</code>, quién sale vivo",
     ),
     (
+        Module.WHO,
+        "/quien [pregunta] — «¿quién es más probable que…?», a votación; sin nada, pregunto yo",
+    ),
+    (
+        Module.JABS,
+        "/vacila [quién] — una pulla a medida; también respondiendo a un mensaje",
+    ),
+    (
         None,
-        "/perfil [oficio, gustos, manías|borrar] — tu perfil, para que los marrones vayan contigo",
+        "/perfil [oficio, gustos, manías|+ otro detalle|borrar] — tu perfil, para que los marrones "
+        "vayan contigo",
     ),
     (
         None,
@@ -433,7 +447,11 @@ _HELP: tuple[tuple[Module | None, str], ...] = (
     ),
     (
         None,
-        "/ajustes — el tono y los temas del grupo; los cambian los admins",
+        "/ajustes — el tono, las reglas y las funciones del grupo; los cambian los admins",
+    ),
+    (
+        None,
+        "/frases — las preguntas, los marrones y las frases de este grupo",
     ),
     (
         None,

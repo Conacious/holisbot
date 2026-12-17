@@ -17,10 +17,8 @@ from holisbot.db.repositories import UserRepository
 from holisbot.db.survival import SurvivalRepository
 from holisbot.domain.coins import WELCOME_GRANT
 from holisbot.domain.survival import (
-    ANTE,
     JUDGING_TIMEOUT,
     MAX_PLAYERS,
-    OPEN_FOR,
     Fate,
     Game,
     Outcome,
@@ -29,6 +27,7 @@ from holisbot.domain.survival import (
     SurvivalRecord,
     SurvivalStatus,
 )
+from tests.conftest import ANTE, OPEN_FOR
 
 CHAT_ID = -100
 ANA, LUIS, EVA = 1, 2, 3
@@ -46,7 +45,7 @@ async def start(games: SurvivalRepository, *players: int) -> Game:
     game = await games.create(CHAT_ID, ANA, MESS, CLOSES, NOW)
     assert game is not None
     for user_id in players:
-        result = await games.submit(game.id, user_id, f"plan de {user_id}", NOW)
+        result = await games.submit(game.id, user_id, f"plan de {user_id}", NOW, ante=ANTE)
         assert result is SubmitResult.ACCEPTED
     return game
 
@@ -81,7 +80,7 @@ async def assert_books_balance(db: Database) -> None:
 async def test_a_game_from_start_to_finish(db: Database, games: SurvivalRepository) -> None:
     game = await start(games, LUIS, ANA, EVA)
     await games.set_message_id(game.id, 77)
-    assert await games.submit(game.id, LUIS, "plan mejor", NOW) is SubmitResult.UPDATED
+    assert await games.submit(game.id, LUIS, "plan mejor", NOW, ante=ANTE) is SubmitResult.UPDATED
     assert await balance(db, LUIS) == WELCOME_GRANT - ANTE  # replacing is free
 
     judging = await games.start_judging(game.id, NOW)
@@ -127,7 +126,7 @@ async def test_the_ante_is_all_or_nothing(db: Database, games: SurvivalRepositor
     await db.execute(
         "INSERT INTO wallets VALUES (?, ?, ?, ?)", (CHAT_ID, LUIS, ANTE - 1, "2026-01-01")
     )
-    assert await games.submit(game.id, LUIS, "gratis", NOW) is SubmitResult.ACCEPTED
+    assert await games.submit(game.id, LUIS, "gratis", NOW, ante=ANTE) is SubmitResult.ACCEPTED
     assert await balance(db, LUIS) == ANTE - 1
 
     cancelled = await games.cancel(game.id, NOW)
@@ -141,12 +140,12 @@ async def test_the_ante_is_all_or_nothing(db: Database, games: SurvivalRepositor
 
 async def test_no_plan_gets_in_after_closing(db: Database, games: SurvivalRepository) -> None:
     game = await start(games, ANA)
-    assert await games.submit(game.id, LUIS, "tarde", CLOSES) is SubmitResult.CLOSED
-    assert await games.submit(game.id, ANA, "tarde", CLOSES) is SubmitResult.CLOSED
+    assert await games.submit(game.id, LUIS, "tarde", CLOSES, ante=ANTE) is SubmitResult.CLOSED
+    assert await games.submit(game.id, ANA, "tarde", CLOSES, ante=ANTE) is SubmitResult.CLOSED
     await games.start_judging(game.id, NOW)
-    assert await games.submit(game.id, LUIS, "tarde", NOW) is SubmitResult.CLOSED
-    assert await games.submit(game.id, ANA, "tarde", NOW) is SubmitResult.CLOSED
-    assert await games.submit(999, ANA, "¿?", NOW) is SubmitResult.CLOSED
+    assert await games.submit(game.id, LUIS, "tarde", NOW, ante=ANTE) is SubmitResult.CLOSED
+    assert await games.submit(game.id, ANA, "tarde", NOW, ante=ANTE) is SubmitResult.CLOSED
+    assert await games.submit(999, ANA, "¿?", NOW, ante=ANTE) is SubmitResult.CLOSED
     assert await balance(db, LUIS) is None
     live = await games.active(CHAT_ID)
     assert live is not None and [e.plan for e in live.entries] == ["plan de 1"]
@@ -154,8 +153,8 @@ async def test_no_plan_gets_in_after_closing(db: Database, games: SurvivalReposi
 
 async def test_a_full_game_still_takes_changes(games: SurvivalRepository) -> None:
     game = await start(games, *range(1, MAX_PLAYERS + 1))
-    assert await games.submit(game.id, 500, "quepo", NOW) is SubmitResult.FULL
-    assert await games.submit(game.id, ANA, "otro", NOW) is SubmitResult.UPDATED
+    assert await games.submit(game.id, 500, "quepo", NOW, ante=ANTE) is SubmitResult.FULL
+    assert await games.submit(game.id, ANA, "otro", NOW, ante=ANTE) is SubmitResult.UPDATED
 
 
 # -- races --------------------------------------------------------------------
@@ -177,7 +176,9 @@ async def test_one_live_game_per_chat(games: SurvivalRepository) -> None:
 
 async def test_simultaneous_plans_pay_one_ante(db: Database, games: SurvivalRepository) -> None:
     game = await start(games)
-    results = await asyncio.gather(*(games.submit(game.id, ANA, f"v{i}", NOW) for i in range(8)))
+    results = await asyncio.gather(
+        *(games.submit(game.id, ANA, f"v{i}", NOW, ante=ANTE) for i in range(8))
+    )
     assert results.count(SubmitResult.ACCEPTED) == 1
     assert results.count(SubmitResult.UPDATED) == 7
     assert await balance(db, ANA) == WELCOME_GRANT - ANTE
@@ -252,9 +253,9 @@ async def test_whoever_left_cannot_play(db: Database, games: SurvivalRepository)
     await privacy.forget_user([CHAT_ID], ANA, now=NOW)
     await privacy.opt_out_progression(CHAT_ID, LUIS, now=NOW)
 
-    assert await games.submit(game.id, ANA, "vuelvo", NOW) is SubmitResult.CLOSED
+    assert await games.submit(game.id, ANA, "vuelvo", NOW, ante=ANTE) is SubmitResult.CLOSED
     # Without progression there are no coins, but there is still a game.
-    assert await games.submit(game.id, LUIS, "sin monedas", NOW) is SubmitResult.ACCEPTED
+    assert await games.submit(game.id, LUIS, "sin monedas", NOW, ante=ANTE) is SubmitResult.ACCEPTED
 
     live = await games.get(game.id)
     assert live is not None and [(e.user_id, e.ante) for e in live.entries] == [(LUIS, 0)]

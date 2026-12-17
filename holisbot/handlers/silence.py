@@ -21,6 +21,7 @@ def build_silence_service(app: AppContext, chat_ids: Sequence[int]) -> SilenceSe
         app.jobs,
         app.clock,
         app.settings.silence,
+        app.flavour,
         chat_ids=chat_ids,
         retention_days=app.settings.app.retention_days,
     )

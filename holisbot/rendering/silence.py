@@ -6,8 +6,6 @@ plain text, never an @mention, so nobody gets pinged.
 
 from __future__ import annotations
 
-import random
-
 from holisbot.domain.models import Message
 from holisbot.rendering.format import escape, format_date, plural
 from holisbot.rendering.moments import truncate
@@ -38,7 +36,5 @@ def silence_quote_text(message: Message, hours: int) -> str:
     )
 
 
-def silence_canned_text(hours: int, rng: random.Random) -> str:
-    return (
-        f"🦗 <b>Modo silencio</b>\n{_hours(hours)} sin decir ni mu.\n{rng.choice(DEAD_CHAT_LINES)}"
-    )
+def silence_line_text(hours: int, line: str) -> str:
+    return f"🦗 <b>Modo silencio</b>\n{_hours(hours)} sin decir ni mu.\n{escape(line)}"

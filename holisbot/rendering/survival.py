@@ -8,11 +8,9 @@ from datetime import datetime
 from enum import StrEnum
 
 from holisbot.domain.survival import (
-    ANTE,
     MAX_PLAN,
     MAX_PLAYERS,
     MIN_PLAYERS,
-    OPEN_FOR,
     Entry,
     Game,
     SurvivalProblem,
@@ -30,25 +28,11 @@ _NAME_ROOM = 60
 _TITLE_ROOM = 200
 _TEXT_ROOM = 2_400
 
-_OPEN_MINUTES = int(OPEN_FOR.total_seconds() // 60)
-
 
 class CancelReason(StrEnum):
     TOO_FEW = "too_few"
     LLM_FAILED = "llm_failed"
     STUCK = "stuck"
-
-
-USAGE = (
-    "🆘 <b>Cómo se juega a /sobrevive</b>\n\n"
-    "<code>/sobrevive</code> y me invento un marrón mortal.\n"
-    "<code>/sobrevive la cena de Navidad</code> si queréis elegir el tema.\n\n"
-    f"Tenéis {_OPEN_MINUTES} minutos para responder a mi mensaje, aquí en el grupo, con vuestro "
-    "plan. Luego cuento quién vive y quién no. "
-    f"Entrar cuesta {coins(ANTE)} y los vivos se reparten el bote.\n\n"
-    "<code>/sobrevive ranking</code>: quién sabe salir vivo.\n"
-    "<code>/perfil</code>: a qué te dedicas, para que el marrón sea personal."
-)
 
 
 def _fit(text: str, room: int) -> str:
@@ -83,7 +67,13 @@ def _time_left(closes_at: datetime, now: datetime) -> str:
     return f"{plural(minutes, 'Queda', 'Quedan')} {minutes} min"
 
 
-def game_card(game: Game, names: Names, *, now: datetime) -> str:
+def _entry_line(price: int) -> str:
+    if not price:
+        return "🎟 Entrar es gratis: se juega por el honor."
+    return f"🎟 Entrar cuesta {coins(price)}; si no te llega, juegas gratis. Los vivos se reparten el bote."
+
+
+def game_card(game: Game, names: Names, *, now: datetime, ante: int) -> str:
     """The open card. Edited whenever somebody joins."""
     count = len(game.entries)
     if not count:
@@ -103,8 +93,7 @@ def game_card(game: Game, names: Names, *, now: datetime) -> str:
             "",
             "👉 <b>Responde a este mensaje</b>, aquí en el grupo, con tu plan para salir vivo "
             f"(máximo {MAX_PLAN} letras). Si respondes otra vez, cuenta lo último.",
-            f"🎟 Entrar cuesta {coins(ANTE)}; si no te llega, juegas gratis. "
-            "Los vivos se reparten el bote.",
+            _entry_line(game.price(ante)),
             "",
             f"⏳ {_time_left(game.closes_at, now)} · 💰 Bote: {coins(game.pot)}",
             inside,

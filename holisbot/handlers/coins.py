@@ -9,6 +9,7 @@ from telegram.ext import ContextTypes
 
 from holisbot.context import AppContext
 from holisbot.db.coins import CoinRepository
+from holisbot.domain.house import Rule
 from holisbot.handlers.base import BaseHandler
 from holisbot.rendering.coins import no_wallet_text, wallet_text
 
@@ -32,7 +33,13 @@ class CoinHandlers(BaseHandler):
         # Somebody who never wrote has no name yet, and the ranking needs one.
         await self.app.users.touch(chat_id, user.id, user.full_name, user.username, now)
         await self._repo.pay_rewards(chat_id, now)
-        wallet = await self._repo.visit(chat_id, user.id, self.app.clock.today(), now)
+        wallet = await self._repo.visit(
+            chat_id,
+            user.id,
+            self.app.clock.today(),
+            now,
+            allowance=await self.app.flavour.rule(chat_id, Rule.ALLOWANCE),
+        )
         if wallet is None:
             await self.reply(update, no_wallet_text())
             return

@@ -16,6 +16,7 @@ from holisbot.handlers.duels import DuelHandlers
 from holisbot.handlers.flavour import FlavourHandlers
 from holisbot.handlers.hall import HallHandlers
 from holisbot.handlers.ingest import IngestHandlers
+from holisbot.handlers.jabs import JabHandlers
 from holisbot.handlers.jobs import JobRunner
 from holisbot.handlers.misc import MiscHandlers
 from holisbot.handlers.moments import MomentHandlers
@@ -23,6 +24,7 @@ from holisbot.handlers.porras import PorraHandlers
 from holisbot.handlers.privacy import PrivacyHandlers
 from holisbot.handlers.profiles import ProfileHandlers
 from holisbot.handlers.quedadas import QuedadaHandlers
+from holisbot.handlers.questions import QuestionHandlers
 from holisbot.handlers.raffle import RaffleHandlers
 from holisbot.handlers.reminders import ReminderHandlers
 from holisbot.handlers.silence import SilenceHandlers
@@ -61,6 +63,8 @@ class Handlers:
     survival: SurvivalHandlers
     profiles: ProfileHandlers
     flavour: FlavourHandlers
+    questions: QuestionHandlers
+    jabs: JabHandlers
 
 
 def build_handlers(app: AppContext) -> Handlers:
@@ -89,4 +93,6 @@ def build_handlers(app: AppContext) -> Handlers:
         survival=SurvivalHandlers(app),
         profiles=ProfileHandlers(app),
         flavour=FlavourHandlers(app),
+        questions=QuestionHandlers(app),
+        jabs=JabHandlers(app),
     )

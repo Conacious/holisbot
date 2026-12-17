@@ -9,6 +9,8 @@ _MENU: tuple[tuple[Module | None, str, str], ...] = (
     (Module.TRIALS, "juicio", "La IA dicta sentencia sobre la última bronca"),
     (Module.PORRAS, "porra", "Apostar monedas"),
     (Module.SURVIVAL, "sobrevive", "Un marrón mortal y tu plan para salir vivo"),
+    (Module.WHO, "quien", "¿Quién es más probable que…? A votar"),
+    (Module.JABS, "vacila", "Una pulla a medida para quien digas"),
     (None, "monedas", "Tu saldo y los ricos del grupo"),
     (Module.DUELS, "duelo", "Tu duelo de la semana"),
     (Module.SUMMARY, "resumen", "Qué me he perdido"),
@@ -23,7 +25,8 @@ _MENU: tuple[tuple[Module | None, str, str], ...] = (
     (Module.WRAPPED, "wrapped", "El resumen del mes o del año"),
     (None, "perfil", "Tu oficio, gustos y manías"),
     (None, "veto", "Con qué no bromear sobre ti (en privado)"),
-    (None, "ajustes", "El tono y las funciones del grupo"),
+    (None, "ajustes", "El tono, las reglas y las funciones del grupo"),
+    (None, "frases", "Vuestras preguntas, marrones y frases"),
     (None, "privacidad", "Qué datos guardo"),
     (None, "help", "Todo lo que sé hacer"),
 )
@@ -34,7 +37,8 @@ WELCOME_TEXT = (
     "🤖 <b>Hola. Soy el notario del grupo.</b> Desde ahora tomo nota de lo que decís, y lo "
     "usaré en vuestra contra.\n\n"
     "Para que acierte con vosotros:\n"
-    "1. Un admin me cuenta cómo sois con /ajustes: tono, temas, bromas internas.\n"
+    "1. Un admin me cuenta cómo sois con /ajustes: tono, personaje, temas, bromas internas."
+    " Con /frases añade las vuestras.\n"
     "2. Cada uno dice quién es: <code>/perfil enfermera, del Betis, llega tarde a todo</code>\n"
     "3. ¿Algo con lo que no se bromea? /veto, en privado.\n\n"
     "Luego discutid un rato y pedid un /juicio. Todo lo demás está en /help, y lo que "

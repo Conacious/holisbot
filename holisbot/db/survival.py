@@ -24,7 +24,6 @@ from holisbot.db.coins import credit, debit, open_wallet
 from holisbot.db.connection import Database
 from holisbot.domain.coins import Reason
 from holisbot.domain.survival import (
-    ANTE,
     JUDGING_TIMEOUT,
     MAX_PLAYERS,
     Entry,
@@ -138,7 +137,9 @@ class SurvivalRepository:
             "UPDATE survival_games SET message_id = ? WHERE id = ?", (message_id, game_id)
         )
 
-    async def submit(self, game_id: int, user_id: int, plan: str, now: datetime) -> SubmitResult:
+    async def submit(
+        self, game_id: int, user_id: int, plan: str, now: datetime, *, ante: int
+    ) -> SubmitResult:
         """Store or replace a plan. The ante is taken once, with the first.
 
         CLOSED too for somebody who used /forget: nothing of theirs is stored.
@@ -164,15 +165,15 @@ class SurvivalRepository:
                 return SubmitResult.FULL
             # debit() takes whatever there is; a partial ante would be unfair.
             balance = await open_wallet(connection, game.chat_id, user_id, now)
-            ante = 0
-            if balance is not None and balance >= ANTE:
-                ante = await debit(connection, game.chat_id, user_id, ANTE, Reason.ANTE, now)
+            price, paid = game.price(ante), 0
+            if balance is not None and balance >= price:
+                paid = await debit(connection, game.chat_id, user_id, price, Reason.ANTE, now)
             await connection.execute(
                 """
                 INSERT INTO survival_players (game_id, chat_id, user_id, plan, ante, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (game_id, game.chat_id, user_id, plan, ante, iso_utc(now)),
+                (game_id, game.chat_id, user_id, plan, paid, iso_utc(now)),
             )
         return SubmitResult.ACCEPTED
 
