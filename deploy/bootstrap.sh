@@ -41,9 +41,13 @@ install_argocd() {
   kubectl apply -f deploy/argocd/namespaces.yaml
   kubectl apply -f deploy/argocd/roles.yaml
   kubectl apply --server-side -k deploy/argocd
-  kubectl wait --for=condition=Established --timeout=60s \
-    crd/appprojects.argoproj.io crd/applications.argoproj.io
-  kubectl apply -f deploy/argocd/project.yaml
+  # Not `kubectl wait`: it fails on a definition too new to have a status.
+  local tries=0
+  until kubectl apply -f deploy/argocd/project.yaml 2>/dev/null; do
+    ((tries += 1))
+    [[ $tries -lt 30 ]] || die "the cluster does not accept Argo CD's definitions"
+    sleep 2
+  done
   kubectl -n argocd rollout status --timeout=5m deployment/argocd-repo-server
   kubectl -n argocd rollout status --timeout=5m statefulset/argocd-application-controller
   echo "Argo CD is running. Next: deploy/bootstrap.sh dev <file.env>"
