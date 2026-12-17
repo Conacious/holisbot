@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: holisbot
+  namespace: argocd
+spec:
+  description: Only this repository, only these namespaces, only these kinds
+  sourceRepos: [https://github.com/Conacious/holisbot.git]
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: holisbot-dev }
+    - { server: https://kubernetes.default.svc, namespace: holisbot }
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - { group: apps, kind: Deployment }
+    - { group: "", kind: PersistentVolumeClaim }
+    - { group: networking.k8s.io, kind: NetworkPolicy }

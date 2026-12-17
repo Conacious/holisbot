@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main a newer merge waits: cancelling could stop a deploy halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Jobs ask for more only where they need it.
 permissions:
@@ -30,6 +31,9 @@ jobs:
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
         with:
           enable-cache: true
+
+      - name: Manifests render
+        run: kubectl kustomize deploy/dev >/dev/null && kubectl kustomize deploy/prod >/dev/null
 
       - name: Set up Python 3.13
         run: uv python install 3.13
@@ -97,6 +101,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -121,6 +127,7 @@ jobs:
             type=sha,format=long
 
       - name: Build and push
+        id: push
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -128,3 +135,17 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
+
+  # Every merge reaches the test bot. Production waits for a tag: release.yml.
+  deploy-dev:
+    name: Deploy to dev
+    needs: [publish]
+    runs-on: ubuntu-latest
+    concurrency: { group: deploy-branch, cancel-in-progress: false }
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: scripts/publish_manifests.sh dev "$DIGEST"
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}

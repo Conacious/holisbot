@@ -14,3 +14,6 @@ Primera versión de Holisbot, a partir de statisbot (ver `NOTICE.md`).
 - Fuera: plantas, misiones, preguntas sin responder, mapa de calor y palabra de
   la semana. Los datos que hubiera se conservan.
 - Abre una base de datos de statisbot v15 sin perder nada.
+- Manifiestos de Kubernetes y despliegue con Argo CD: cada merge va al bot de pruebas
+  y cada tag `v*`, a producción.
+- `python -m holisbot.health --live` para reiniciar el bot solo si se cuelga.

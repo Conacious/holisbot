@@ -149,3 +149,17 @@ def test_main_returns_zero_when_the_probe_passes(tmp_path: Path, monkeypatch) ->
     monkeypatch.setattr("holisbot.health._check_all", healthy)
 
     assert main() == 0
+
+
+def test_liveness_only_looks_at_the_heartbeat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """No database and no token: a restart would fix neither."""
+    monkeypatch.chdir(tmp_path)  # away from any local .env
+    monkeypatch.setenv("HOLISBOT_APP__DB_PATH", str(tmp_path / "missing.db"))
+    assert main(["--live"]) == 1
+    write_heartbeat(tmp_path / "heartbeat")
+    assert main(["--live"]) == 0
+    write_heartbeat(tmp_path / "heartbeat", now=datetime.now(UTC) - timedelta(minutes=4))
+    assert main(["--live"]) == 1
+    assert "stale" in capsys.readouterr().err

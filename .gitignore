@@ -174,3 +174,6 @@ config.toml
 
 # names that must never reach this public repository
 .private-terms
+
+# local secrets: tokens and the like
+do-not-commit*

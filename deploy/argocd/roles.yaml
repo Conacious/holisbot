@@ -1,0 +1,55 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argocd
+  namespace: holisbot-dev
+rules:
+  # It has to list whatever it compares. Secrets are left out on purpose.
+  - apiGroups: ["", apps, networking.k8s.io]
+    resources: [deployments, replicasets, pods, events, persistentvolumeclaims, networkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: ["", apps, networking.k8s.io]
+    resources: [deployments, persistentvolumeclaims, networkpolicies]
+    verbs: [create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argocd
+  namespace: holisbot-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd
+subjects:
+  - kind: ServiceAccount
+    name: argocd-application-controller
+    namespace: argocd
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argocd
+  namespace: holisbot
+rules:
+  # It has to list whatever it compares. Secrets are left out on purpose.
+  - apiGroups: ["", apps, networking.k8s.io]
+    resources: [deployments, replicasets, pods, events, persistentvolumeclaims, networkpolicies]
+    verbs: [get, list, watch]
+  - apiGroups: ["", apps, networking.k8s.io]
+    resources: [deployments, persistentvolumeclaims, networkpolicies]
+    verbs: [create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argocd
+  namespace: holisbot
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd
+subjects:
+  - kind: ServiceAccount
+    name: argocd-application-controller
+    namespace: argocd

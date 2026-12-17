@@ -294,6 +294,9 @@ Compose sets `stop_grace_period: 120s` so a background summary, which has a
 90-second deadline, can finish before Docker sends `SIGKILL`. Docker only
 reports an unhealthy container; it does not restart it by itself.
 
+On Kubernetes, with automatic deploys through Argo CD, see
+[deploy/README.md](deploy/README.md).
+
 ### Coming from statisbot
 
 Holisbot opens a statisbot database as it is (schema v15 or older). Stop the old

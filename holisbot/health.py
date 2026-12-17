@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -42,6 +43,19 @@ def write_heartbeat(path: Path, *, now: datetime | None = None) -> None:
     os.replace(temporary, path)  # noqa: PTH105 - atomic publish is the point
 
 
+def check_heartbeat(path: Path) -> None:
+    """Liveness: is the event loop still turning?
+
+    Nothing else belongs here. A restart cannot fix Telegram being down, and a
+    bot that restarts while it waits for the network only loses its memory.
+    """
+    age = _heartbeat_age(path)
+    if age > HEARTBEAT_MAX_AGE:
+        raise RuntimeError(
+            f"heartbeat is stale: {path} is {age:.0f}s old (max {HEARTBEAT_MAX_AGE:.0f}s)"
+        )
+
+
 def _heartbeat_age(path: Path) -> float:
     try:
         raw = path.read_text(encoding="utf-8").strip()
@@ -61,11 +75,7 @@ async def check(path: Path, heartbeat: Path | None = None) -> None:
     existed before the heartbeat did) keeps working.
     """
     if heartbeat is not None:
-        age = _heartbeat_age(heartbeat)
-        if age > HEARTBEAT_MAX_AGE:
-            raise RuntimeError(
-                f"heartbeat is stale: {heartbeat} is {age:.0f}s old (max {HEARTBEAT_MAX_AGE:.0f}s)"
-            )
+        check_heartbeat(heartbeat)
 
     # Path checks happen in a sync helper: they are two local stat calls, but
     # keeping blocking calls out of coroutines is a cheap habit to keep.
@@ -124,10 +134,15 @@ async def _check_all(settings: Settings) -> None:
             raise RuntimeError("telegram getMe returned a non-200 response")
 
 
-def main() -> int:
+def main(args: Sequence[str] | None = None) -> int:
+    """Everything by default; only the heartbeat with ``--live``."""
+    live = "--live" in (sys.argv[1:] if args is None else args)
     settings = load_settings()
     try:
-        asyncio.run(_check_all(settings))
+        if live:
+            check_heartbeat(settings.app.db_path.parent / "heartbeat")
+        else:
+            asyncio.run(_check_all(settings))
     except Exception as exc:
         print(f"unhealthy: {exc}", file=sys.stderr)
         return 1

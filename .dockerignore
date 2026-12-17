@@ -19,3 +19,6 @@ tests/
 *.db
 *.db-wal
 *.db-shm
+
+do-not-commit*
+.private-terms
