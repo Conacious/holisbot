@@ -111,6 +111,7 @@ load() {
   received=$(in_pod sh -c 'wc -c </data/holisbot/new.tmp' | tr -d ' ')
   [[ $sent == "$received" ]] || die "the copy arrived incomplete; nothing has changed"
   # The old one keeps its -wal: without it, it would miss the last messages.
+  # shellcheck disable=SC2016  # it expands in the pod
   in_pod sh -c '
     set -e; cd /data/holisbot; old=replaced-$(date +%Y%m%d-%H%M%S).db
     for end in "" -wal -shm; do [ ! -e "holisbot.db$end" ] || mv "holisbot.db$end" "$old$end"; done
