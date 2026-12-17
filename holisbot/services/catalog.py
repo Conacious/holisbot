@@ -337,7 +337,7 @@ def _number(value: Any) -> float | None:
         return None
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return number if math.isfinite(number) else None
 
@@ -345,7 +345,7 @@ def _number(value: Any) -> float | None:
 def _price(value: Any) -> float:
     try:
         return float(value) * 1_000_000  # OpenRouter quotes USD per token
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return float("inf")
 
 

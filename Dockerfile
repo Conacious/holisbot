@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build stage: resolve the locked environment once, then copy it forward.
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.21 /uv /uvx /bin/
 
@@ -19,7 +19,7 @@ RUN uv sync --frozen --no-dev
 
 
 # Runtime stage: no build tools, no root, no source tree outside /app.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 RUN groupadd --gid 10001 holisbot \
     && useradd --uid 10001 --gid holisbot --create-home --home-dir /app holisbot \

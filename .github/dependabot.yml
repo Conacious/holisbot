@@ -5,6 +5,9 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { python: { patterns: ["*"] } }
+    ignore:
+      # python-telegram-bot 22.8 needs httpx below 0.29.
+      - { dependency-name: httpx, versions: [">=0.29"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

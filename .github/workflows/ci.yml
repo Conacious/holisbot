@@ -35,8 +35,8 @@ jobs:
       - name: Manifests render
         run: kubectl kustomize deploy/dev >/dev/null && kubectl kustomize deploy/prod >/dev/null
 
-      - name: Set up Python 3.13
-        run: uv python install 3.13
+      - name: Set up Python 3.15
+        run: uv python install 3.15
 
       - name: Install dependencies
         run: uv sync --frozen
