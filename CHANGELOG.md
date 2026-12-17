@@ -33,3 +33,6 @@ Primera versión de Holisbot, a partir de statisbot (ver `NOTICE.md`).
 - `[group]` en la configuración: cómo empieza cada grupo, con ejemplos en `examples/`.
 - `/monedas` ya no manda a `/misiones`, que no existe.
 - Guía para contribuir y plantillas.
+- La imagen también es para ARM.
+- `deploy/bootstrap.sh` prepara el clúster y `deploy/data.sh` saca o mete la base de
+  datos. El CI los prueba en un k3s desechable.

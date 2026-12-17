@@ -1,0 +1,35 @@
+name: Deployment test
+
+# A throwaway k3s, so what breaks does it here and not in the real cluster.
+# No secrets: it is safe for pull requests from forks.
+on:
+  pull_request:
+    paths: ["deploy/**", "scripts/test_deploy.sh", ".github/workflows/deploy-test.yml"]
+  workflow_dispatch:
+    inputs:
+      k3s:
+        description: k3s image, to try a version before upgrading the cluster
+        default: rancher/k3s:v1.36.8-k3s1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  k3s:
+    name: Argo CD on k3s
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the scripts
+        run: shellcheck deploy/*.sh scripts/*.sh
+      - name: Deploy
+        run: scripts/test_deploy.sh
+        env:
+          K3S_IMAGE: ${{ inputs.k3s || 'rancher/k3s:v1.36.8-k3s1' }}
