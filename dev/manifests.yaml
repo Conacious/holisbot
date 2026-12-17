@@ -43,7 +43,7 @@ spec:
         envFrom:
         - secretRef:
             name: holisbot-config
-        image: ghcr.io/conacious/holisbot@sha256:88591e8158c312adf097657599770ad6839a9ae34d397fcf5b8dc90cf80f9712
+        image: ghcr.io/conacious/holisbot@sha256:53c37ea9b6092f3ad34143989fde2cc3501c35967d5633f9f317bb6ab42628e2
         livenessProbe:
           exec:
             command:
