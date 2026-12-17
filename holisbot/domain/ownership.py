@@ -244,6 +244,13 @@ TABLES: tuple[TablePolicy, ...] = (
         retention=Retention.NEVER,
     ),
     TablePolicy(
+        name="chat_lines",
+        # Like chat_settings: the group's, written by its admins.
+        date_column="updated_at",
+        date_kind=DateKind.TIMESTAMP,
+        retention=Retention.NEVER,
+    ),
+    TablePolicy(
         name="users",
         owner_columns=("user_id",),
         date_column="last_seen",

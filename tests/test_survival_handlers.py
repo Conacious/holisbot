@@ -21,10 +21,8 @@ from holisbot.db.profiles import ProfileRepository
 from holisbot.db.survival import SurvivalRepository
 from holisbot.domain.coins import WELCOME_GRANT
 from holisbot.domain.survival import (
-    ANTE,
     JUDGING_TIMEOUT,
     MAX_PLAN,
-    OPEN_FOR,
     Game,
     Scenario,
     SurvivalStatus,
@@ -39,6 +37,7 @@ from holisbot.handlers.survival import (
     TOO_FEW_ALERT,
     SurvivalHandlers,
 )
+from tests.conftest import ANTE, OPEN_FOR
 from tests.test_games import (
     ADMIN,
     ANA,

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
+import random
 from collections.abc import Mapping
 
 from holisbot.domain.answers import extract_json
 from holisbot.domain.flavour import about_those, context_block
+from holisbot.domain.house import LineKind
 from holisbot.domain.ports import FlavourStore, ProfileStore, SurvivalStore
 from holisbot.domain.survival import (
     Game,
@@ -45,7 +47,9 @@ class SurvivalService:
         games: SurvivalStore,
         flavour: FlavourStore,
         narrator: GameLLM | None,
+        rng: random.Random | None = None,
     ) -> None:
+        self._rng = rng or random.Random()
         self._flavour = flavour
         self._profiles = profiles
         self._games = games
@@ -55,6 +59,9 @@ class SurvivalService:
         """A fresh mess, seasoned with what the members do for a living."""
         if self._narrator is None:
             return SurvivalProblem.NO_LLM
+        if not theme and (own := await self._flavour.texts(chat_id, LineKind.MESS)):
+            # Half the time: the model has ideas of its own.
+            theme = self._rng.choice([*own, *[""] * len(own)])
         profiles = await self._profiles.all(chat_id)
         cast = {
             member.user_id: member.name

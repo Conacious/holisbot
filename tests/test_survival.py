@@ -12,10 +12,10 @@ from typing import Any, cast
 import pytest
 
 from holisbot.domain.flavour import GroupStyle
+from holisbot.domain.house import RULES, LineKind, Rule
 from holisbot.domain.ports import ProfileStore, SurvivalStore
 from holisbot.domain.profiles import Member
 from holisbot.domain.survival import (
-    ANTE,
     MAX_PLAN,
     MAX_PLAYERS,
     Entry,
@@ -44,6 +44,7 @@ from holisbot.rendering.survival import (
 )
 from holisbot.services.llm import LLMFailure
 from holisbot.services.survival import SurvivalService
+from tests.conftest import ANTE
 
 NOW = datetime(2026, 12, 17, 20, 0, tzinfo=UTC)
 NAMES = {1: "Ana", 2: "Luis", 3: "Eva"}
@@ -99,6 +100,12 @@ class FakeFlavour:
 
     async def vetoes(self, chat_id: int) -> dict[int, str]:
         return {}
+
+    async def rule(self, chat_id: int, rule: Rule) -> int:
+        return RULES[rule].default
+
+    async def texts(self, chat_id: int, kind: LineKind) -> list[str]:
+        return []
 
 
 class FakeLLM:
@@ -290,7 +297,7 @@ async def test_judge_turns_a_crash_into_a_refund() -> None:
 
 
 def test_the_card_says_how_to_play() -> None:
-    card = game_card(make_game(Entry(1, "a", ANTE), Entry(9, "b", 0)), NAMES, now=NOW)
+    card = game_card(make_game(Entry(1, "a", ANTE), Entry(9, "b", 0)), NAMES, now=NOW, ante=ANTE)
     for expected in (
         "Responde a este mensaje",
         "aquí en el grupo",
@@ -301,7 +308,7 @@ def test_the_card_says_how_to_play() -> None:
         "Bote: 10 monedas",
     ):
         assert expected in card
-    late = game_card(make_game(), NAMES, now=NOW + timedelta(minutes=6))
+    late = game_card(make_game(), NAMES, now=NOW + timedelta(minutes=6), ante=ANTE)
     assert "Se acabó el tiempo" in late
     assert "Nadie todavía" in late
 
@@ -314,7 +321,7 @@ def test_cards_always_fit_in_one_message(char: str) -> None:
         *(Entry(i, "p" * MAX_PLAN, ANTE) for i in users),
         scenario=Scenario(char * 80, char * 900),
     )
-    cards = [game_card(game, names, now=NOW), judging_card(game, names)]
+    cards = [game_card(game, names, now=NOW, ante=ANTE), judging_card(game, names)]
     cards += [cancelled_text(game, reason) for reason in CancelReason]
     for card in cards:
         assert utf16_length(card) <= TELEGRAM_LIMIT
@@ -323,7 +330,7 @@ def test_cards_always_fit_in_one_message(char: str) -> None:
 
 def test_a_normal_length_scenario_is_shown_whole() -> None:
     text = ("Fuego & humo. " * 70)[:900].strip()
-    assert "…" not in game_card(make_game(scenario=Scenario("T", text)), NAMES, now=NOW)
+    assert "…" not in game_card(make_game(scenario=Scenario("T", text)), NAMES, now=NOW, ante=ANTE)
 
 
 def test_a_long_result_splits_between_people() -> None:

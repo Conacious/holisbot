@@ -73,3 +73,27 @@ hours = 8
 # Local waking window [wake, sleep): night hours never count as silence.
 wake_hour = 10
 sleep_hour = 23
+
+# How every group starts. Each one then changes it for itself from Telegram, with
+# /ajustes and /frases. docs/personalizar.md explains it all, and examples/ has
+# whole groups to copy. Nothing about a person here: that is what /perfil is for.
+[group]
+# tone = "picante"  # suave, picante, salvaje
+# persona = "un pirata con hipoteca"
+# about = "amigos del instituto"
+# topics = "fútbol, series, recetas"
+# jokes = "el viaje de la furgoneta"
+# avoid = "política"
+# on = ["sorteo", "hall"]
+# off = ["duelos"]
+
+[group.rules]
+# multa = 20    # what the loser of a /juicio pays
+# entrada = 10  # joining a /sobrevive
+# paga = 10     # the daily allowance
+# minutos = 5   # how long a /sobrevive stays open
+
+[group.lines]
+# pregunta = ["¿Quién perdería las llaves dos veces en un día?"]
+# marron = ["la barbacoa en la azotea"]
+# silencio = ["¿Otra vez viendo series sin avisar?"]

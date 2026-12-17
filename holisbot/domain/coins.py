@@ -7,7 +7,6 @@ from datetime import timedelta
 from enum import StrEnum
 
 WELCOME_GRANT = 100
-DAILY_ALLOWANCE = 10
 DUEL_REWARD = 50
 # A duel older than this is never paid: rewards must not arrive months late,
 # and it bounds what the reward sweep has to look at.
@@ -38,5 +37,5 @@ class Movement:
 @dataclass(frozen=True, slots=True)
 class Wallet:
     balance: int
-    claimed_today: bool  # this very request paid the daily allowance
+    claimed_today: int  # what this very request paid of the daily allowance, or 0
     movements: tuple[Movement, ...]

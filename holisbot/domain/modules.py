@@ -16,6 +16,8 @@ class Module(StrEnum):
     TRIALS = "juicio"
     PORRAS = "porra"
     SURVIVAL = "sobrevive"
+    WHO = "quien"
+    JABS = "vacila"
     DUELS = "duelos"
     TITLES = "apodos"
     STREAKS = "rachas"

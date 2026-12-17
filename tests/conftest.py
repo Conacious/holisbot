@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from holisbot.db.connection import Database
 from holisbot.db.repositories import MessageRepository
+from holisbot.domain.house import RULES, Rule
 from holisbot.domain.models import Message, MessageKind
 from holisbot.domain.time import ChatClock
 
 MADRID = ChatClock("Europe/Madrid")
+
+# The rules of a group that never changed them.
+TRIAL_FINE = RULES[Rule.FINE].default
+ANTE = RULES[Rule.ANTE].default
+DAILY_ALLOWANCE = RULES[Rule.ALLOWANCE].default
+OPEN_FOR = timedelta(minutes=RULES[Rule.MINUTES].default)
 
 
 @pytest.fixture(autouse=True)

@@ -18,6 +18,10 @@ from pydantic_settings import (
     TomlConfigSettingsSource,
 )
 
+from holisbot.domain.flavour import MAX_SETTING, GroupStyle, Tone, clean_setting
+from holisbot.domain.house import MAX_LINE, RULES, GroupDefaults, LineKind, Rule, valid_rule
+from holisbot.domain.modules import Module
+
 
 class RoleConfig(BaseModel):
     """Floors for a model role, and optionally which models to try first."""
@@ -216,6 +220,75 @@ class SilenceConfig(BaseModel):
         return self
 
 
+class GroupConfig(BaseModel):
+    """How every group starts. Each one changes it for itself with /ajustes and /frases.
+
+    Nothing about a person goes here: /forget could not find it. People describe
+    themselves with /perfil.
+    """
+
+    # A typo would otherwise be a setting that silently does nothing.
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    tone: Tone = Tone.SPICY
+    persona: str = ""
+    about: str = ""
+    topics: str = ""
+    jokes: str = ""
+    avoid: str = ""
+    on: frozenset[Module] = frozenset()
+    off: frozenset[Module] = frozenset()
+    rules: dict[Rule, int] = Field(default_factory=dict)
+    lines: dict[LineKind, tuple[str, ...]] = Field(default_factory=dict)
+
+    @field_validator("persona", "about", "topics", "jokes", "avoid")
+    @classmethod
+    def _fits(cls, value: str) -> str:
+        if len(value) > MAX_SETTING:
+            raise ValueError(f"must be at most {MAX_SETTING} characters")
+        return clean_setting(value)
+
+    @field_validator("rules")
+    @classmethod
+    def _in_range(cls, value: dict[Rule, int]) -> dict[Rule, int]:
+        for rule, number in value.items():
+            if not valid_rule(rule, number):
+                spec = RULES[rule]
+                raise ValueError(f"{rule.value} must be between {spec.low} and {spec.high}")
+        return value
+
+    @field_validator("lines")
+    @classmethod
+    def _short_lines(
+        cls, value: dict[LineKind, tuple[str, ...]]
+    ) -> dict[LineKind, tuple[str, ...]]:
+        if any(len(line) > MAX_LINE for lines in value.values() for line in lines):
+            raise ValueError(f"lines must be at most {MAX_LINE} characters")
+        cleaned = {kind: tuple(clean_setting(t) for t in lines) for kind, lines in value.items()}
+        return {kind: tuple(filter(None, lines)) for kind, lines in cleaned.items()}
+
+    @model_validator(mode="after")
+    def _one_answer(self) -> GroupConfig:
+        if both := self.on & self.off:
+            raise ValueError(f"both on and off: {sorted(both)}")
+        return self
+
+    def defaults(self) -> GroupDefaults:
+        return GroupDefaults(
+            style=GroupStyle(
+                tone=self.tone,
+                persona=self.persona,
+                about=self.about,
+                topics=self.topics,
+                jokes=self.jokes,
+                avoid=self.avoid,
+            ),
+            modules=dict.fromkeys(self.on, True) | dict.fromkeys(self.off, False),
+            rules=self.rules,
+            lines=self.lines,
+        )
+
+
 class Settings(BaseSettings):
     """Root settings object. Load it with :func:`load_settings`; constructing it
     directly is only for tests."""
@@ -234,6 +307,7 @@ class Settings(BaseSettings):
     telegram: TelegramConfig = Field(default_factory=TelegramConfig)
     llm: LLMConfig = Field(default_factory=LLMConfig)
     silence: SilenceConfig = Field(default_factory=SilenceConfig)
+    group: GroupConfig = Field(default_factory=GroupConfig)
 
     @classmethod
     def settings_customise_sources(

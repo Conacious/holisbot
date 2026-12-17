@@ -1,0 +1,15 @@
+name: Idea
+description: Un juego, una función o algo que debería poder personalizarse
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué pasaría en el grupo?
+      description: Cuéntalo como si lo vieras en el chat. Con nombres inventados.
+    validations:
+      required: true
+  - type: textarea
+    id: personal
+    attributes:
+      label: ¿Qué querría cambiar cada grupo?

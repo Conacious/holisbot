@@ -18,15 +18,14 @@ from enum import StrEnum
 
 from holisbot.domain.answers import extract_json, flat, pick_participant
 from holisbot.domain.flavour import Tone, voice
+from holisbot.domain.profiles import MAX_PROFILE
 
-OPEN_FOR = timedelta(minutes=5)
 # Longer than the LLM deadline (90s), so a live judge is never called stuck.
 JUDGING_TIMEOUT = timedelta(minutes=5)
 MIN_PLAYERS = 2
 MAX_PLAYERS = 12
 MAX_PLAN = 400
 MAX_THEME = 150
-ANTE = 10
 
 
 class SurvivalStatus(StrEnum):
@@ -83,6 +82,10 @@ class Game:
     @property
     def pot(self) -> int:
         return sum(entry.ante for entry in self.entries)
+
+    def price(self, ante: int) -> int:
+        """``ante``, unless somebody already paid: one game has one price."""
+        return next((entry.ante for entry in self.entries if entry.ante), ante)
 
     def user_ids(self) -> list[int]:
         return [entry.user_id for entry in self.entries]
@@ -188,7 +191,7 @@ def scenario_prompt(
     lines = []
     if cast:
         lines.append("El grupo:")
-        lines += [f"- {flat(name, 40)}: {flat(profile, 200)}" for name, profile in cast]
+        lines += [f"- {flat(name, 40)}: {flat(profile, MAX_PROFILE)}" for name, profile in cast]
     if theme:
         lines.append(f"Tema que piden: {flat(theme, MAX_THEME)}")
     if recent_titles:
@@ -215,7 +218,7 @@ def fate_prompt(game: Game, names: Mapping[int, str], profiles: Mapping[int, str
     for (label, user_id), entry in zip(label_players(game).items(), game.entries, strict=True):
         who = flat(names.get(user_id, ""), 40) or "alguien"
         if profile := profiles.get(user_id):
-            who += f" ({flat(profile, 200)})"
+            who += f" ({flat(profile, MAX_PROFILE)})"
         lines.append(f"{label} = {who}. Plan: {flat(entry.plan, MAX_PLAN)}")
     lines.append("</planes>")
     return "\n".join(lines)

@@ -1,0 +1,28 @@
+# El equipo de los jueves. Copia este bloque [group] en tu config.toml.
+
+[group]
+tone = "salvaje"
+persona = "un comentarista deportivo de los ochenta, épico y sin ninguna objetividad"
+about = "un equipo de aficionados con más tercer tiempo que fútbol"
+topics = "la liga, el partido de los jueves, las convocatorias, las cañas de después"
+jokes = "el penalti que llegó a la carretera"
+avoid = "lesiones"
+on = ["sorteo", "hall", "silencio"]
+off = ["taldia"]
+
+[group.rules]
+entrada = 20
+minutos = 10
+
+[group.lines]
+pregunta = [
+    "¿Quién dice que viene y avisa cinco minutos antes de que no?",
+    "¿Quién protestaría un saque de centro?",
+    "¿Quién se ha dejado las botas en casa otra vez?",
+    "¿Quién celebraría un gol en propia puerta?",
+]
+marron = [
+    "faltan tres para ser siete y el árbitro ya mira el reloj",
+    "el autobús del equipo rival somos nosotros",
+]
+silencio = ["¿Nadie se anima a decir que no viene el jueves? Qué raro."]

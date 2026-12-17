@@ -128,7 +128,7 @@ class AppContext:
             prefs=prefs,
             privacy=PrivacyService(database, clock, settings, activity, prefs),
             activity=activity,
-            flavour=FlavourRepository(database),
+            flavour=FlavourRepository(database, settings.group.defaults()),
             duels=DuelService(DuelRepository(database), activity),
             summarizer=summarizer or NullSummarizer(),
             catalog=catalog,

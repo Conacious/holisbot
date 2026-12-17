@@ -16,6 +16,7 @@ from telegram.ext import ContextTypes
 from holisbot.context import AppContext
 from holisbot.db.profiles import ProfileRepository
 from holisbot.db.trials import TrialRepository
+from holisbot.domain.house import Rule
 from holisbot.domain.trials import (
     AppealResult,
     AppealVote,
@@ -271,7 +272,8 @@ class TrialHandlers(BaseHandler):
                 logger.exception("trial %s: could not announce the appeal", trial.id)
 
     async def _close(self, context: BotSender, chat_id: int, trial_id: int) -> None:
-        closed = await self._repo.close_appeal(chat_id, trial_id, self.app.clock.now())
+        fine = await self.app.flavour.rule(chat_id, Rule.FINE)
+        closed = await self._repo.close_appeal(chat_id, trial_id, self.app.clock.now(), fine=fine)
         if closed is None:
             return
         names = await self._names(closed.trial)

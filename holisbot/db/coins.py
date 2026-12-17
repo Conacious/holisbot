@@ -14,7 +14,6 @@ import aiosqlite
 
 from holisbot.db.connection import Database
 from holisbot.domain.coins import (
-    DAILY_ALLOWANCE,
     DUEL_REWARD,
     DUEL_REWARD_WINDOW,
     WELCOME_GRANT,
@@ -154,7 +153,14 @@ class CoinRepository:
         self._db = db
 
     async def visit(
-        self, chat_id: int, user_id: int, today: date, now: datetime, *, movements: int = 5
+        self,
+        chat_id: int,
+        user_id: int,
+        today: date,
+        now: datetime,
+        *,
+        allowance: int,
+        movements: int = 5,
     ) -> Wallet | None:
         """Claim today's allowance and read the wallet. None if they opted out."""
         async with self._db.transaction() as connection:
@@ -164,7 +170,7 @@ class CoinRepository:
                 connection,
                 chat_id,
                 user_id,
-                DAILY_ALLOWANCE,
+                allowance,
                 Reason.DAILY,
                 now,
                 ref=today.isoformat(),
@@ -180,7 +186,7 @@ class CoinRepository:
             rows = await cursor.fetchall()
         return Wallet(
             balance=balance or 0,
-            claimed_today=claimed,
+            claimed_today=allowance if claimed else 0,
             movements=tuple(Movement(int(r["amount"]), Reason(str(r["reason"]))) for r in rows),
         )
 

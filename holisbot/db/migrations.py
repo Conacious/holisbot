@@ -40,6 +40,7 @@ _SCHEMA_V13 = Path(__file__).with_name("schema_v13.sql").read_text(encoding="utf
 _SCHEMA_V14 = Path(__file__).with_name("schema_v14.sql").read_text(encoding="utf-8")
 _SCHEMA_V15 = Path(__file__).with_name("schema_v15.sql").read_text(encoding="utf-8")
 _SCHEMA_V16 = Path(__file__).with_name("schema_v16.sql").read_text(encoding="utf-8")
+_SCHEMA_V17 = Path(__file__).with_name("schema_v17.sql").read_text(encoding="utf-8")
 
 MigrationStep = Callable[[aiosqlite.Connection], Awaitable[None]]
 
@@ -207,6 +208,10 @@ async def _migrate_v16(connection: aiosqlite.Connection) -> None:
     await _apply_schema(connection, _SCHEMA_V16)
 
 
+async def _migrate_v17(connection: aiosqlite.Connection) -> None:
+    await _apply_schema(connection, _SCHEMA_V17)
+
+
 MIGRATIONS: tuple[MigrationStep, ...] = (
     _migrate_v1,
     _migrate_v2,
@@ -224,6 +229,7 @@ MIGRATIONS: tuple[MigrationStep, ...] = (
     _migrate_v14,
     _migrate_v15,
     _migrate_v16,
+    _migrate_v17,
 )
 
 LATEST_VERSION = len(MIGRATIONS)

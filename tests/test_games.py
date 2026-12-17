@@ -20,7 +20,7 @@ from holisbot.db.connection import Database
 from holisbot.db.porras import PorraRepository
 from holisbot.db.privacy import PrivacyRepository, schema_problems
 from holisbot.db.trials import TrialRepository
-from holisbot.domain.coins import DAILY_ALLOWANCE, DUEL_REWARD, WELCOME_GRANT
+from holisbot.domain.coins import DUEL_REWARD, WELCOME_GRANT
 from holisbot.domain.porras import (
     VOID,
     Bet,
@@ -42,7 +42,6 @@ from holisbot.domain.trials import (
     APPEAL_VOTE,
     APPEAL_WINDOW,
     CONTEMPT_FINE,
-    TRIAL_FINE,
     AppealResult,
     AppealVote,
     Refusal,
@@ -56,6 +55,7 @@ from holisbot.handlers.porras import PorraHandlers
 from holisbot.handlers.trials import TrialHandlers
 from holisbot.services.catalog import ModelCatalog
 from holisbot.services.llm import Completion, LLMFailure, LLMGateway, Purpose, Role
+from tests.conftest import DAILY_ALLOWANCE, TRIAL_FINE
 from tests.conftest import message as make_message
 
 CHAT_ID = -100
@@ -258,9 +258,11 @@ async def test_the_allowance_is_paid_once_a_day(db: Database) -> None:
     repo = CoinRepository(db)
     today = date(2026, 12, 16)
 
-    first = await repo.visit(CHAT_ID, ANA, today, NOW)
-    again = await repo.visit(CHAT_ID, ANA, today, NOW)
-    tomorrow = await repo.visit(CHAT_ID, ANA, today + timedelta(days=1), NOW)
+    first = await repo.visit(CHAT_ID, ANA, today, NOW, allowance=DAILY_ALLOWANCE)
+    again = await repo.visit(CHAT_ID, ANA, today, NOW, allowance=DAILY_ALLOWANCE)
+    tomorrow = await repo.visit(
+        CHAT_ID, ANA, today + timedelta(days=1), NOW, allowance=DAILY_ALLOWANCE
+    )
 
     assert first is not None and first.claimed_today
     assert first.balance == WELCOME_GRANT + DAILY_ALLOWANCE
@@ -303,13 +305,17 @@ async def test_leaving_progression_deletes_the_wallet_and_keeps_it_closed(
     db: Database, tmp_path: Path
 ) -> None:
     repo = CoinRepository(db)
-    await repo.visit(CHAT_ID, ANA, date(2026, 12, 16), NOW)
+    await repo.visit(CHAT_ID, ANA, date(2026, 12, 16), NOW, allowance=DAILY_ALLOWANCE)
     await PrivacyRepository(db).opt_out_progression(CHAT_ID, ANA, now=NOW)
 
     assert await balance(db, ANA) is None
-    assert await repo.visit(CHAT_ID, ANA, date(2026, 12, 16), NOW) is None
+    assert (
+        await repo.visit(CHAT_ID, ANA, date(2026, 12, 16), NOW, allowance=DAILY_ALLOWANCE) is None
+    )
     # They can still lose a trial, but no coins move on either side.
-    judged = await TrialRepository(db).create(CHAT_ID, EVA, Verdict(LUIS, ANA, "c", "r"), NOW)
+    judged = await TrialRepository(db).create(
+        CHAT_ID, EVA, Verdict(LUIS, ANA, "c", "r"), NOW, fine=TRIAL_FINE
+    )
     assert judged.trial.stake == 0
     assert await balance(db, LUIS) == WELCOME_GRANT
 
@@ -512,8 +518,8 @@ async def test_a_lost_placeholder_does_not_lose_the_ruling(db: Database, tmp_pat
 
 async def test_only_the_loser_appeals_once_and_in_time(db: Database) -> None:
     repo = TrialRepository(db)
-    first = (await repo.create(CHAT_ID, EVA, VERDICT, NOW)).trial
-    second = (await repo.create(CHAT_ID, EVA, VERDICT, NOW)).trial
+    first = (await repo.create(CHAT_ID, EVA, VERDICT, NOW, fine=TRIAL_FINE)).trial
+    second = (await repo.create(CHAT_ID, EVA, VERDICT, NOW, fine=TRIAL_FINE)).trial
     late = NOW + APPEAL_WINDOW + timedelta(seconds=1)
 
     assert await repo.appeal(CHAT_ID, first.id, ANA, NOW) is AppealResult.NOT_LOSER
@@ -528,7 +534,7 @@ async def test_an_overturned_ruling_swaps_sides_and_money(db: Database, tmp_path
     repo, handlers, context = TrialRepository(db), TrialHandlers(app), Context()
     for user_id, name in NAMES.items():
         await app.users.touch(CHAT_ID, user_id, name, None, NOW)
-    trial = (await repo.create(CHAT_ID, EVA, VERDICT, NOW)).trial
+    trial = (await repo.create(CHAT_ID, EVA, VERDICT, NOW, fine=TRIAL_FINE)).trial
     await handlers.callback(click(LUIS, f"tr:{trial.id}:a"), context)  # type: ignore[arg-type]
 
     party = click(LUIS, f"tr:{trial.id}:overturn")
@@ -544,14 +550,14 @@ async def test_an_overturned_ruling_swaps_sides_and_money(db: Database, tmp_path
     assert await balance(db, ANA) == WELCOME_GRANT - TRIAL_FINE
     assert "ANULADA" in context.bot.sent[-1][0]
     assert await db.scalar("SELECT COUNT(*) FROM trial_votes") == 0
-    assert await repo.close_appeal(CHAT_ID, trial.id, NOW) is None
+    assert await repo.close_appeal(CHAT_ID, trial.id, NOW, fine=TRIAL_FINE) is None
     await assert_books_balance(db)
 
 
 async def test_a_tie_upholds_and_the_appellant_pays(db: Database, tmp_path: Path) -> None:
     app = build(db, tmp_path)
     repo, context = TrialRepository(db), Context()
-    trial = (await repo.create(CHAT_ID, EVA, VERDICT, NOW)).trial
+    trial = (await repo.create(CHAT_ID, EVA, VERDICT, NOW, fine=TRIAL_FINE)).trial
     await repo.appeal(CHAT_ID, trial.id, LUIS, NOW)
     await repo.vote(CHAT_ID, trial.id, EVA, AppealVote.OVERTURN, NOW)
     await repo.vote(CHAT_ID, trial.id, PEPE, AppealVote.UPHOLD, NOW)
@@ -571,8 +577,8 @@ async def test_a_tie_upholds_and_the_appellant_pays(db: Database, tmp_path: Path
 
 async def test_records_and_forget(db: Database, tmp_path: Path) -> None:
     repo = TrialRepository(db)
-    await repo.create(CHAT_ID, EVA, VERDICT, NOW)
-    await repo.create(CHAT_ID, LUIS, Verdict(ANA, EVA, "c", "r"), NOW)
+    await repo.create(CHAT_ID, EVA, VERDICT, NOW, fine=TRIAL_FINE)
+    await repo.create(CHAT_ID, LUIS, Verdict(ANA, EVA, "c", "r"), NOW, fine=TRIAL_FINE)
     records = {r.user_id: (r.wins, r.losses) for r in await repo.records(CHAT_ID)}
     assert records == {ANA: (2, 0), LUIS: (0, 1), EVA: (0, 1)}
 

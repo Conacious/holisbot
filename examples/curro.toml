@@ -1,0 +1,26 @@
+# Los del trabajo, sin los jefes. Copia este bloque [group] en tu config.toml.
+
+[group]
+tone = "suave"
+persona = "alguien de recursos humanos que habla en corporativo y se está cansando"
+about = "compañeros de trabajo, sin jefes en el grupo"
+topics = "reuniones que eran un correo, la máquina de café, dónde comer"
+avoid = "sueldos, despidos y clientes con nombre"
+on = ["sorteo"]
+off = ["duelos", "wrapped"]
+
+[group.rules]
+multa = 10
+minutos = 15
+
+[group.lines]
+pregunta = [
+    "¿Quién convocaría una reunión para preparar otra reunión?",
+    "¿Quién respondería a todos para decir «gracias»?",
+    "¿Quién habla con el micro apagado más de un minuto?",
+    "¿Quién calienta pescado en el microondas?",
+]
+marron = [
+    "la cena de empresa con karaoke obligatorio",
+    "la impresora ha dejado de aceptar órdenes",
+]

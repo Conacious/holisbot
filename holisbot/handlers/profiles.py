@@ -9,9 +9,15 @@ from telegram.ext import ContextTypes
 
 from holisbot.context import AppContext
 from holisbot.db.profiles import ProfileRepository
-from holisbot.domain.profiles import clean_profile, find_member, parse_profiles
+from holisbot.domain.profiles import ADD, find_member, merged_profile, parse_profiles
 from holisbot.handlers.base import BaseHandler
-from holisbot.rendering.profiles import USAGE, own_profile_text, profiles_text, saved_text
+from holisbot.rendering.profiles import (
+    FULL_TEXT,
+    USAGE,
+    own_profile_text,
+    profiles_text,
+    saved_text,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +64,11 @@ class ProfileHandlers(BaseHandler):
             await self.reply(update, DELETED_TEXT if deleted else NOTHING_TO_DELETE_TEXT)
             return
 
-        own = clean_profile(text)
-        if not own:
+        own = merged_profile(await self._repo.get(chat_id, user.id), text)
+        if own is None:
+            await self.reply(update, FULL_TEXT)
+            return
+        if not own or text == ADD:
             await self.reply(update, USAGE)
             return
         now = self.app.clock.now()
@@ -93,11 +102,19 @@ class ProfileHandlers(BaseHandler):
         now = self.app.clock.now()
         saved: dict[int, str] = {}
         unknown: list[str] = []
+        full: list[str] = []
         for name, profile in parse_profiles(text):
             member = find_member(name, members)
-            if member is not None and await self._repo.set(chat_id, member.user_id, profile, now):
+            if member is None:
+                unknown.append(name)
+                continue
+            current = await self._repo.get(chat_id, member.user_id)
+            merged = merged_profile(current, profile)
+            if merged is None:
+                full.append(member.name)
+            elif await self._repo.set(chat_id, member.user_id, merged, now):
                 saved[member.user_id] = member.name
             else:
                 unknown.append(name)
         logger.info("chat %s: %s profiles saved, %s unmatched", chat_id, len(saved), len(unknown))
-        await self.reply(update, saved_text(list(saved.values()), unknown))
+        await self.reply(update, saved_text(list(saved.values()), unknown, full))
