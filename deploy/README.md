@@ -1,16 +1,24 @@
 # Deployment
 
 ```
-PR -> checks -> the owner approves -> merge -> image -> holisbot-dev and holisbot
+branch -> "Try on the test bot" -> image -> deploy-dev -> holisbot-dev
+PR -> checks -> the owner approves -> merge -> image -> deploy-dev -> holisbot-dev
+                                                    -> deploy     -> holisbot
                                                     -> tag v0.4.2 and its release page
 ```
 
 Approving and merging is releasing. CI picks the version from the pull requests
 since the last tag (label one `minor` or `major` to bump more than the patch),
 puts it and their "Para el grupo" sections into the image, and renders
-`deploy/dev` and `deploy/prod` with the image pinned by digest into the `deploy`
-branch. Argo CD, inside the cluster, watches that
-branch and applies it. GitHub never has access to the cluster.
+`deploy/dev` and `deploy/prod` with the image pinned by digest. Argo CD, inside
+the cluster, watches two branches: `deploy-dev` for the test bot, `deploy` for
+production. GitHub never has access to the cluster.
+
+Any collaborator can put a branch on the test bot (CONTRIBUTING.md); the bot
+says so in its group. That code runs with the test bot's token and LLM key: keep
+a low spending limit on that key. A database left by a branch with a newer
+schema is set aside there (`HOLISBOT_APP__SET_ASIDE_NEWER_DB`, test bot only) so
+the next one starts. Production only moves with main.
 
 Argo CD can only touch Deployments, volume claims and network policies in
 `holisbot` and `holisbot-dev`. It cannot read their secrets.
@@ -60,7 +68,8 @@ the k3s image. Then `deploy/data.sh save` for each environment before upgrading.
 
 ### Who can do what
 
-The `deploy` branch and `v*` tags only take pushes from the deploy key, whose
+`deploy-dev` is open to collaborators. The `deploy` branch and `v*` tags only
+take pushes from the deploy key, whose
 private half is the `DEPLOY_KEY` secret of the `production` environment, which
 only `main` can use. A pull request cannot reach it, so it cannot deploy.
 

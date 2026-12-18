@@ -3,3 +3,11 @@ kind: Kustomization
 namespace: holisbot-dev
 resources:
   - ../base
+patches:
+  # Any branch can be tried here. One with a newer database schema must not
+  # leave the bot unable to start for the next.
+  - target: { kind: Deployment, name: holisbot }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: HOLISBOT_APP__SET_ASIDE_NEWER_DB, value: "true" }

@@ -162,6 +162,10 @@ class AppConfig(BaseModel):
     # prunes it on its own window, independent of the message text.
     stats_retention_days: int | None = None
     db_path: Path = Path("data/holisbot.db")
+    # The test bot runs whatever branch was tried last. True there: a database
+    # left by a branch with a newer schema is set aside and the bot starts empty,
+    # instead of refusing to start. Never in production.
+    set_aside_newer_db: bool = False
     log_level: str = "INFO"
 
     @field_validator("tz")

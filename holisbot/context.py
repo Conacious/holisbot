@@ -98,7 +98,9 @@ class AppContext:
         summarizer: Summarizer | None = None,
         catalog: ModelCatalog | None = None,
     ) -> AppContext:
-        database = db or Database(settings.app.db_path)
+        database = db or Database(
+            settings.app.db_path, set_aside_newer=settings.app.set_aside_newer_db
+        )
         clock = ChatClock(settings.app.tz)
         activity = ActivityRepository(database)
         prefs = PrefsRepository(database)

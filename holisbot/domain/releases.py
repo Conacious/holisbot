@@ -26,9 +26,30 @@ class Change:
 
 
 @dataclass(frozen=True, slots=True)
+class Preview:
+    """A branch someone is trying on the test bot, not a release."""
+
+    branch: str
+    author: str
+    commit: str
+    subject: str
+    note: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Release:
     version: str
     changes: tuple[Change, ...] = ()
+    preview: Preview | None = None
+
+    @property
+    def key(self) -> str:
+        """What a chat is marked with once told: each tried commit is new."""
+        return f"{self.version}+{self.preview.commit[:7]}" if self.preview else self.version
+
+    @property
+    def worth_telling(self) -> bool:
+        return self.preview is not None or bool(self.notes)
 
     @property
     def notes(self) -> tuple[Change, ...]:
@@ -64,7 +85,22 @@ def parse_release(raw: str) -> Release | None:
                 note=str(item.get("note", "")).strip()[:MAX_TEXT],
             )
         )
-    return Release(str(data["version"]), tuple(changes))
+    return Release(str(data["version"]), tuple(changes), _preview(data.get("preview")))
+
+
+def _preview(data: object) -> Preview | None:
+    if not isinstance(data, dict):
+        return None
+    branch, commit = str(data.get("branch", "")).strip(), str(data.get("commit", "")).strip()
+    if not branch or not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        return None
+    return Preview(
+        branch=branch[:100],
+        author=str(data.get("author", "")).strip(),
+        commit=commit,
+        subject=str(data.get("subject", "")).strip()[:MAX_TEXT],
+        note=str(data.get("note", "")).strip()[:MAX_TEXT],
+    )
 
 
 def read_release(path: Path) -> Release | None:

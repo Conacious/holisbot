@@ -123,3 +123,41 @@ async def test_novedades_shows_this_version_or_says_it_has_none(
     handlers = ReleaseHandlers(app_without)  # the default path does not exist here
     assert handlers.release is None
     assert await run(handlers.news) == [NO_RELEASE_TEXT]
+
+
+TRY = {
+    "version": "v0.1.1",
+    "preview": {
+        "branch": "planta-v2",
+        "author": "antonio-gh",
+        "commit": "abcdef1234567890abcdef1234567890abcdef12",
+        "subject": "Water each other's plants",
+        "note": "Ya podéis regar la planta de otro.",
+    },
+    "changes": [],
+}
+
+
+def test_a_tried_branch_says_whose_and_what() -> None:
+    release = parse_release(json.dumps(TRY))
+    assert release is not None and release.preview is not None
+    assert release.key == "v0.1.1+abcdef1"
+    text = release_text(release, {"antonio-gh": "Antonio"})
+    assert "🧪 <b>En pruebas</b>: la rama <code>planta-v2</code> de <i>Antonio</i>" in text
+    assert "(abcdef1)" in text and "Ya podéis regar la planta de otro." in text
+    broken = {**TRY, "preview": {"branch": "x", "commit": "not a sha"}}
+    assert parse_release(json.dumps(broken)).preview is None  # type: ignore[union-attr]
+
+
+async def test_each_tried_commit_is_told_once_and_main_after_it(
+    db: Database, tmp_path: Path
+) -> None:
+    app = await build(db, tmp_path)
+    bot = Bot()
+    tried = parse_release(json.dumps(TRY))
+    assert tried is not None
+    for _ in range(2):
+        await ReleaseHandlers(app, tried).announce(SimpleNamespace(bot=bot))
+    assert sum("En pruebas" in text for text in bot.sent) == 2  # once in each chat
+    await ReleaseHandlers(app, RELEASE).announce(SimpleNamespace(bot=bot))
+    assert sum("Holisbot v0.3.0" in text for text in bot.sent) == 2

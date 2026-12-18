@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/Conacious/holisbot.git
     # Written only by CI: rendered manifests with the image pinned by digest.
-    targetRevision: deploy
+    targetRevision: deploy-dev
     path: dev
   destination:
     server: https://kubernetes.default.svc

@@ -85,9 +85,25 @@ def _chmod_if_present(path: Path, mode: int) -> None:
         path.chmod(mode)
 
 
+def _set_aside(path: Path, version: int) -> Path:
+    """Rename the database and its sidecars; return the new name."""
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    target = path.with_name(f"{path.stem}-from-v{version}-{stamp}{path.suffix}")
+    for end in ("", "-wal", "-shm"):
+        source = Path(f"{path}{end}")
+        if source.exists():
+            source.rename(Path(f"{target}{end}"))
+    return target
+
+
 class Database:
-    def __init__(self, path: Path | str, *, readers: int = 5) -> None:
+    def __init__(
+        self, path: Path | str, *, readers: int = 5, set_aside_newer: bool = False
+    ) -> None:
         self._path = Path(path)
+        # For the test bot, where any branch may have run: a database from a
+        # newer schema is moved out of the way and the bot starts empty.
+        self._set_aside_newer = set_aside_newer
         self._reader_count = max(1, readers)
         self._writer: aiosqlite.Connection | None = None
         self._readers: asyncio.Queue[aiosqlite.Connection] | None = None
@@ -104,6 +120,13 @@ class Database:
         writer = await aiosqlite.connect(self._path)
         await _configure(writer)
         version = await current_version(writer)
+        if version > LATEST_VERSION and self._set_aside_newer:
+            await writer.close()
+            moved = await asyncio.to_thread(_set_aside, self._path, version)
+            logger.warning("schema v%s is newer than this build: moved to %s", version, moved.name)
+            writer = await aiosqlite.connect(self._path)
+            await _configure(writer)
+            version = await current_version(writer)
         if 0 < version < LATEST_VERSION and self._path.exists():
             try:
                 await _backup_before_migration(writer, self._path, version)

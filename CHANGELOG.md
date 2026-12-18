@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- Los colaboradores pueden probar su rama en el bot de pruebas sin mergear: el
+  bot avisa en su grupo de qué rama está probando y de quién es.
+
 - Vuelve `/planta`, ahora con especie propia para cada uno y una sorpresa en cada
   etapa: frutos que dan monedas, flores, bichos, visitas y mutaciones raras.
   `/jardin` enseña las del grupo, y la edición de la noche cuenta quién ha crecido.
