@@ -191,6 +191,10 @@ def _register_handlers(application: TelegramApp, handlers: Handlers) -> None:
     application.add_handler(CommandHandler("jardin", on(Module.PLANTS, handlers.plants.garden)))
 
     application.add_handler(CallbackQueryHandler(handlers.summary.callback, pattern=r"^sum:"))
+    application.add_handler(CallbackQueryHandler(handlers.folds.callback, pattern=r"^f[oc]:[dwr]:"))
+    application.add_handler(
+        CallbackQueryHandler(handlers.trials.fold_callback, pattern=r"^f[oc]:j:")
+    )
     application.add_handler(
         CallbackQueryHandler(handlers.privacy.forget_callback, pattern=r"^forget:")
     )

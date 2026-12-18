@@ -49,6 +49,8 @@ def _row_to_trial(row: aiosqlite.Row) -> Trial:
         message_id=None if row["message_id"] is None else int(row["message_id"]),
         created_at=parse_iso_utc(str(row["created_at"])),
         appeal_ends_at=None if ends is None else parse_iso_utc(str(ends)),
+        contempt_user_id=None if row["contempt_user_id"] is None else int(row["contempt_user_id"]),
+        contempt_fine=int(row["contempt_fine"]),
     )
 
 
@@ -110,8 +112,9 @@ class TrialRepository:
                 """
                 INSERT INTO trials (
                     chat_id, requester_user_id, winner_user_id, loser_user_id,
-                    topic, ruling, fallacy, sentence, stake, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    topic, ruling, fallacy, sentence, stake, created_at,
+                    contempt_user_id, contempt_fine
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     chat_id,
@@ -124,6 +127,8 @@ class TrialRepository:
                     verdict.sentence,
                     stake,
                     iso_utc(now),
+                    verdict.contempt_user_id,
+                    contempt,
                 ),
             )
             trial = await _get(connection, chat_id, int(cursor.lastrowid or 0))

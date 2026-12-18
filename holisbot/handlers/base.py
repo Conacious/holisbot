@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Protocol
 
-from telegram import Bot, LinkPreviewOptions, Update
+from telegram import Bot, InlineKeyboardMarkup, LinkPreviewOptions, Update
 from telegram.constants import ParseMode
 
 from holisbot.context import AppContext
@@ -56,15 +56,24 @@ class BaseHandler:
         user = update.effective_user
         return self.app.is_admin(user.id if user is not None else None)
 
-    async def reply(self, update: Update, text: str) -> None:
+    async def reply(
+        self,
+        update: Update,
+        text: str,
+        markup: InlineKeyboardMarkup | None = None,
+    ) -> None:
         message = update.effective_message
         if message is None:
             return
-        for chunk in split_message(text):
+        chunks = split_message(text)
+        for index, chunk in enumerate(chunks):
+            # Buttons go under the last chunk, where the rest of the text ends.
+            last = index == len(chunks) - 1
             await message.reply_text(
                 chunk,
                 parse_mode=ParseMode.HTML,
                 link_preview_options=NO_PREVIEW,
+                reply_markup=markup if last else None,
             )
 
     async def say(

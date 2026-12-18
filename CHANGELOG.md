@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- Las sentencias de `/juicio` llegan plegadas, también al apelar y al cerrarse la
+  votación: se ve el titular, y «Ver detalle» despliega el caso completo, con las
+  costas y el desacato. Guardar el desacato pide un cambio en la base de datos
+  (esquema v18): el usuario y la multa de cada juicio.
+
+- Los informes de `/stats`, `/semana` y `/resumen` llegan plegados: se ve el
+  titular, y «Ver detalle» despliega el resto. «Ocultar» lo pliega otra vez.
+
 - Los colaboradores pueden probar su rama en el bot de pruebas sin mergear: el
   bot avisa en su grupo de qué rama está probando y de quién es.
 

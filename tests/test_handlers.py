@@ -27,6 +27,7 @@ class FakeMessage:
         self.edits: list[str] = []
         self.photos: list[tuple[bytes, str | None]] = []
         self.reply_markup = None
+        self.edit_markup = None
 
     async def reply_text(self, text: str, reply_markup=None, **kwargs) -> None:
         self.texts.append(text)
@@ -34,6 +35,7 @@ class FakeMessage:
 
     async def edit_text(self, text: str, **kwargs) -> None:
         self.edits.append(text)
+        self.edit_markup = kwargs.get("reply_markup")
 
     async def reply_photo(self, photo: bytes, caption: str | None = None, **kwargs) -> None:
         self.photos.append((photo, caption))
@@ -157,9 +159,12 @@ async def test_stats_replies_with_the_day_report(db, make_message) -> None:
     await StatsHandlers(app).stats(update, SimpleNamespace(args=["01/06/2026"]))
 
     assert update.effective_message.texts
+    # Folded: the title shows, the numbers wait behind the button.
     report = update.effective_message.texts[0]
-    assert "Total" in report
-    assert "Pablo" in report and "Ana" in report
+    assert "Resumen del chat diario" in report
+    assert "Total" not in report and "Pablo" not in report
+    button = update.effective_message.reply_markup.inline_keyboard[0][0]
+    assert button.callback_data == "fo:d:2026-06-01"
 
 
 async def test_stats_ignores_chats_that_are_not_allowlisted(db) -> None:
@@ -221,7 +226,9 @@ async def test_summary_returns_early_and_finishes_in_the_background(db, make_mes
 
     report = update.effective_message.edits[0]
     assert "Resumen de hoy" in report
-    assert "Mensajes:" in report
+    assert "Mensajes:" not in report
+    token = update.effective_message.edit_markup.inline_keyboard[0][0].callback_data.split(":")[2]
+    assert app.folds.get(CHAT_ID, token) is not None
     # The single-flight slot was released when the task finished.
     assert app.try_begin_summary(CHAT_ID) is True
     app.end_summary(CHAT_ID)

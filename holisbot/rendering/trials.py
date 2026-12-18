@@ -9,13 +9,13 @@ from holisbot.domain.trials import (
     APPEAL_VOTES_TO_CLOSE,
     ClosedAppeal,
     CourtRecord,
-    JudgedTrial,
     Refusal,
     Tally,
     Trial,
     TrialStatus,
 )
 from holisbot.rendering.coins import coins
+from holisbot.rendering.folds import headline
 from holisbot.rendering.format import escape, plural
 from holisbot.rendering.titles import display_name
 
@@ -30,8 +30,7 @@ def deliberating_text() -> str:
     return "⚖️ El tribunal se retira a deliberar…"
 
 
-def verdict_text(trial: Trial, names: Names, judged: JudgedTrial | None = None) -> str:
-    """``judged`` adds the fines, which only the fresh ruling announces."""
+def verdict_text(trial: Trial, names: Names) -> str:
     lines = [
         f"⚖️ <b>SENTENCIA n.º {trial.id}</b>",
         f"📂 {escape(trial.topic)}",
@@ -45,19 +44,18 @@ def verdict_text(trial: Trial, names: Names, judged: JudgedTrial | None = None) 
         lines += ["", f"🧠 <b>Cuñadez del día:</b> {escape(trial.fallacy)}"]
     if trial.sentence:
         lines += ["", f"🔨 <b>Condena:</b> {escape(trial.sentence)}"]
-    if judged is not None:
-        if trial.stake:
-            lines += [
-                "",
-                f"💰 Costas: {_name(names, trial.loser_user_id)} paga {coins(trial.stake)} a "
-                f"{_name(names, trial.winner_user_id)}.",
-            ]
-        if judged.contempt_user_id is not None:
-            fine = f", multa de {coins(judged.contempt_fine)}" if judged.contempt_fine else ""
-            lines.append(
-                f"🚨 Desacato: {_name(names, judged.contempt_user_id)} ha intentado "
-                f"manipular al tribunal{fine}."
-            )
+    if trial.stake:
+        lines += [
+            "",
+            f"💰 Costas: {_name(names, trial.loser_user_id)} paga {coins(trial.stake)} a "
+            f"{_name(names, trial.winner_user_id)}.",
+        ]
+    if trial.contempt_user_id is not None:
+        fine = f", multa de {coins(trial.contempt_fine)}" if trial.contempt_fine else ""
+        lines.append(
+            f"🚨 Desacato: {_name(names, trial.contempt_user_id)} ha intentado "
+            f"manipular al tribunal{fine}."
+        )
     return "\n".join(lines)
 
 
@@ -91,6 +89,27 @@ def closed_appeal_text(closed: ClosedAppeal, names: Names) -> str:
     if closed.moved:
         text += f" Por hacernos perder el tiempo, {coins(closed.moved)} más para {winner}."
     return text
+
+
+def trial_text(trial: Trial, names: Names, tally: Tally, *, opened: bool) -> str:
+    """What the card says. Folded, it keeps the title and the status that matters.
+
+    The whole case is only shown when ``opened``: the ruling, the fallacy, the
+    sentence and the costs. Nothing is lost either way, only moved behind a tap.
+    """
+    if trial.status is TrialStatus.APPEALED:
+        full = appeal_text(trial, names, tally)
+        folded = (
+            f"{headline(full)}\n\n📣 {_name(names, trial.loser_user_id)} apela · "
+            f"👨‍⚖️ {tally.uphold} · 🔄 {tally.overturn}"
+        )
+    elif trial.status is TrialStatus.FINAL:
+        full = verdict_text(trial, names)
+        folded = headline(full)
+    else:
+        full = settled_text(trial, names)
+        folded = headline(full)
+    return full if opened else folded
 
 
 def settled_text(trial: Trial, names: Names) -> str:

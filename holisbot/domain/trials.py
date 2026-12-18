@@ -99,6 +99,8 @@ class Trial:
     message_id: int | None
     created_at: datetime
     appeal_ends_at: datetime | None = None
+    contempt_user_id: int | None = None
+    contempt_fine: int = 0
 
 
 @dataclass(frozen=True, slots=True)
