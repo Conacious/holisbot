@@ -187,6 +187,8 @@ def _register_handlers(application: TelegramApp, handlers: Handlers) -> None:
         CommandHandler("vacila", on(Module.JABS, handlers.jabs.jab), filters=once)
     )
     application.add_handler(CommandHandler("novedades", on(Module.NEWS, handlers.releases.news)))
+    application.add_handler(CommandHandler("planta", on(Module.PLANTS, handlers.plants.plant)))
+    application.add_handler(CommandHandler("jardin", on(Module.PLANTS, handlers.plants.garden)))
 
     application.add_handler(CallbackQueryHandler(handlers.summary.callback, pattern=r"^sum:"))
     application.add_handler(

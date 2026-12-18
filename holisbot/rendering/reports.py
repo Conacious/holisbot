@@ -234,6 +234,8 @@ def privacy_text(
         "de esa persona, el mensaje al que se responda, y el nombre y el perfil de quien la pide. "
         "No se guarda. Con /bromas off nadie puede pedir una sobre ti, ni sales en /quien, que es "
         "una encuesta normal de Telegram con los votos a la vista.\n\n"
+        "Tu planta (/planta) no guarda nada aparte: se calcula con tus días activos, "
+        "y lo único que queda son las monedas de sus frutos. /progreso off te la quita.\n\n"
         "El salón de la fama (/hall) no guarda nada aparte: cada récord se "
         "calcula al pedirlo con los metadatos de actividad, y el del mensaje más "
         "largo con los mensajes que aún guardo (solo su longitud, nunca el texto). "
@@ -373,6 +375,14 @@ _HELP: tuple[tuple[Module | None, str], ...] = (
     (
         Module.MOMENT,
         "/momento [hoy|ayer] — el mensaje más respondido del día",
+    ),
+    (
+        Module.PLANTS,
+        "/planta — tu planta: crece con cada día que escribes y da sorpresas",
+    ),
+    (
+        Module.PLANTS,
+        "/jardin — las plantas del grupo y el mejor jardinero",
     ),
     (
         Module.ON_THIS_DAY,

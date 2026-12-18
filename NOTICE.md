@@ -6,7 +6,8 @@ Marín, Julio Reyes and Victor Moreno Jiménez, licensed under GPL-3.0. Its full
 history is in that repository.
 
 Changed since, from December 2026: renamed; made to fit any group (`/ajustes`,
-`/perfil`, `/veto`, features switched per chat); plants, weekly quests,
-unanswered questions, the heatmap and the word of the week removed.
+`/perfil`, `/veto`, features switched per chat); weekly quests, unanswered
+questions, the heatmap and the word of the week removed; the plant brought back
+with species and surprises.
 
 Holisbot keeps the same licence: see [LICENSE](LICENSE).

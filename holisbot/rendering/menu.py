@@ -11,6 +11,7 @@ _MENU: tuple[tuple[Module | None, str, str], ...] = (
     (Module.SURVIVAL, "sobrevive", "Un marrón mortal y tu plan para salir vivo"),
     (Module.WHO, "quien", "¿Quién es más probable que…? A votar"),
     (Module.JABS, "vacila", "Una pulla a medida para quien digas"),
+    (Module.PLANTS, "planta", "Tu planta, y las sorpresas que va dando"),
     (None, "monedas", "Tu saldo y los ricos del grupo"),
     (Module.DUELS, "duelo", "Tu duelo de la semana"),
     (Module.SUMMARY, "resumen", "Qué me he perdido"),

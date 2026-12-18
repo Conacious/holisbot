@@ -26,6 +26,7 @@ class Reason(StrEnum):
     REFUND = "refund"
     ANTE = "ante"
     SURVIVAL = "survival"
+    PLANT = "plant"
 
 
 @dataclass(frozen=True, slots=True)

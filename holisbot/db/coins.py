@@ -190,6 +190,22 @@ class CoinRepository:
             movements=tuple(Movement(int(r["amount"]), Reason(str(r["reason"]))) for r in rows),
         )
 
+    async def reward(
+        self, chat_id: int, user_id: int, amount: int, reason: Reason, ref: str, now: datetime
+    ) -> bool:
+        """Pay once per ``(reason, ref)``. False if already paid or they opted out."""
+        async with self._db.transaction() as connection:
+            return await credit(connection, chat_id, user_id, amount, reason, now, ref=ref)
+
+    async def refs(self, chat_id: int, user_id: int, reason: Reason) -> set[str]:
+        """What has been paid for that reason, by ref."""
+        rows = await self._db.fetchall(
+            "SELECT ref FROM coin_ledger WHERE chat_id = ? AND user_id = ? AND reason = ? "
+            "AND ref IS NOT NULL",
+            (chat_id, user_id, reason.value),
+        )
+        return {str(row["ref"]) for row in rows}
+
     async def ranking(self, chat_id: int, limit: int = 10) -> list[tuple[int, int]]:
         """``(user_id, balance)``, richest first."""
         rows = await self._db.fetchall(

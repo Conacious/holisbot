@@ -20,6 +20,7 @@ from holisbot.handlers.jabs import JabHandlers
 from holisbot.handlers.jobs import JobRunner
 from holisbot.handlers.misc import MiscHandlers
 from holisbot.handlers.moments import MomentHandlers
+from holisbot.handlers.plants import PlantHandlers
 from holisbot.handlers.porras import PorraHandlers
 from holisbot.handlers.privacy import PrivacyHandlers
 from holisbot.handlers.profiles import ProfileHandlers
@@ -67,6 +68,7 @@ class Handlers:
     questions: QuestionHandlers
     jabs: JabHandlers
     releases: ReleaseHandlers
+    plants: PlantHandlers
 
 
 def build_handlers(app: AppContext) -> Handlers:
@@ -98,4 +100,5 @@ def build_handlers(app: AppContext) -> Handlers:
         questions=QuestionHandlers(app),
         jabs=JabHandlers(app),
         releases=ReleaseHandlers(app),
+        plants=PlantHandlers(app),
     )
