@@ -40,10 +40,12 @@ spec:
           value: /data/holisbot/holisbot.db
         - name: MPLCONFIGDIR
           value: /tmp/matplotlib
+        - name: HOLISBOT_APP__SET_ASIDE_NEWER_DB
+          value: "true"
         envFrom:
         - secretRef:
             name: holisbot-config
-        image: ghcr.io/conacious/holisbot@sha256:1fc8ab33e22a4f4f5c11783ace447d67dab68e9149a95a1417d1a06b59914347
+        image: ghcr.io/conacious/holisbot@sha256:01778c1092ce5c700773805dc058482aa6d05f092d9e1304c97d29cbaa909c60
         livenessProbe:
           exec:
             command:
