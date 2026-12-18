@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- Vuelve `/planta`, ahora con especie propia para cada uno y una sorpresa en cada
+  etapa: frutos que dan monedas, flores, bichos, visitas y mutaciones raras.
+  `/jardin` enseña las del grupo, y la edición de la noche cuenta quién ha crecido.
+
 Primera versión de Holisbot, a partir de statisbot (ver `NOTICE.md`).
 
 - `/ajustes`: cada grupo elige su tono, sus temas, sus bromas internas y qué

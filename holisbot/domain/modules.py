@@ -32,6 +32,7 @@ class Module(StrEnum):
     ON_THIS_DAY = "taldia"
     HALL = "hall"
     NEWS = "novedades"
+    PLANTS = "planta"
 
 
 OFF_BY_DEFAULT = frozenset(

@@ -21,6 +21,7 @@ _REASONS: dict[Reason, str] = {
     Reason.REFUND: "devolución",
     Reason.ANTE: "entrada a /sobrevive",
     Reason.SURVIVAL: "salir vivo de /sobrevive",
+    Reason.PLANT: "fruto de tu planta",
 }
 _MEDALS = ("🥇", "🥈", "🥉")
 
