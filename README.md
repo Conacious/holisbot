@@ -34,6 +34,9 @@ Python 3.15, SQLite, python-telegram-bot, OpenRouter.
 | `/sobrevive [theme]` | the LLM invents a mess with the group's jobs in mind; reply to its card with a plan within 5 minutes and it decides who makes it. 10 coins to enter, survivors split the pot; the group can change both. `/sobrevive ranking` counts who lives and who dies |
 | `/quien [question]` | "who is most likely to...?" as an open Telegram poll among whoever wrote in the last 14 days; on its own, the bot asks, the group's own questions first. No LLM, nothing stored |
 | `/vacila [who]` | a jab made to measure: at somebody, at the author of the message you reply to, or at yourself. Without an LLM it uses a canned line |
+| `/planta` | my plant: it grows with every day I write, faster on a streak, wilts after 4 silent days, and has a species of its own and a surprise at every stage (a fruit that pays coins, a flower, bugs, a visitor or a mutation). Computed from activity; only the fruit's coins are stored |
+| `/jardin` | everybody's plants and last week's best gardener |
+| `/novedades` | what the version running now brought, and who made it |
 | `/ajustes` | what this group is like: tone, the bot's character, topics, inside jokes, what to avoid, the rules of the games and which features are on. Anyone can look, admins change it |
 | `/frases` | the group's own questions, `/sobrevive` themes and lines for when it goes quiet; admins change them |
 | `/veto [text\|borrar]` | in private: what the bot must not joke about with me |
@@ -65,7 +68,8 @@ Scheduled work, all in the configured timezone:
 | 04:30 | daily backup; keeps 14 daily snapshots and 2 pre-migration copies per schema version |
 | every minute | `quedada_tick`: sends due /quedada reminders (claimed in the database, so once) and closes plans that have started with the final headcount |
 | every 15 min | modo silencio, only in the chats that switched it on: after `silence.hours` of waking-hours silence (10:00–23:00 by default) posts one old quote or a "¿estáis muertos?"; once per quiet period, claimed in `job_runs` |
-| 21:00 | daily edition: one evening post per chat composed from sections (streaks and momento del día); catches up the same evening only |
+| 21:00 | daily edition: one evening post per chat composed from sections (streaks, plants that grew, momento del día, tal día como hoy); catches up the same evening only |
+| at startup | a new version is announced once in each chat, with its "Para el grupo" notes; on the test bot, the branch being tried |
 
 ## Making it yours
 
@@ -89,8 +93,8 @@ A veto outranks everything an admin writes, and only goes to the provider in
 prompts that name its owner. It is an instruction to a model, not a filter: it
 makes a slip unlikely, not impossible.
 
-Features: `resumen`, `juicio`, `porra`, `sobrevive`, `quien`, `vacila`, `duelos`, `apodos`, `rachas`,
-`momento`, `wrapped`, `quedadas` and `recordatorios` start on; `roast`,
+Features: `resumen`, `juicio`, `porra`, `sobrevive`, `quien`, `vacila`, `planta`, `duelos`, `apodos`, `rachas`,
+`momento`, `wrapped`, `quedadas`, `recordatorios` and `novedades` start on; `roast`,
 `monologos`, `silencio`, `sorteo`, `taldia` and `hall` start off. The roast and the
 monologue callouts also need each member's `/bromas on`.
 
@@ -129,12 +133,15 @@ automatically.
 
 ```bash
 make install     # uv sync --frozen
-make check       # ruff + mypy + pytest
+make check       # private data, ruff, mypy, pytest: what CI runs
 make test        # pytest only
 make run         # python -m holisbot
 ```
 
-To add something, read [CONTRIBUTING.md](CONTRIBUTING.md).
+To add something, read [AGENTS.md](AGENTS.md), then
+[CONTRIBUTING.md](CONTRIBUTING.md). Collaborators try their branch on the
+project's test bot without running anything locally, and every merge the owner
+approves is a release.
 
 ## Configuration
 
