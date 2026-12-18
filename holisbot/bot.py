@@ -81,6 +81,7 @@ async def _post_init(application: TelegramApp) -> None:
         await handlers.jobs.catch_up(application)
     except Exception:
         logger.exception("catch-up delivery failed; continuing to poll")
+    await handlers.releases.announce(application)
     await publish_menus(application.bot, context)
     logger.info(
         "ready: tz=%s db=%s llm=%s",
@@ -185,6 +186,7 @@ def _register_handlers(application: TelegramApp, handlers: Handlers) -> None:
     application.add_handler(
         CommandHandler("vacila", on(Module.JABS, handlers.jabs.jab), filters=once)
     )
+    application.add_handler(CommandHandler("novedades", on(Module.NEWS, handlers.releases.news)))
 
     application.add_handler(CallbackQueryHandler(handlers.summary.callback, pattern=r"^sum:"))
     application.add_handler(

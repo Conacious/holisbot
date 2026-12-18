@@ -446,6 +446,10 @@ _HELP: tuple[tuple[Module | None, str], ...] = (
         "/veto — con qué no quieres que bromee sobre ti (en privado)",
     ),
     (
+        Module.NEWS,
+        "/novedades — qué trae la última versión, y quién lo hizo",
+    ),
+    (
         None,
         "/ajustes — el tono, las reglas y las funciones del grupo; los cambian los admins",
     ),

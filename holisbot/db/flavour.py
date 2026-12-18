@@ -26,6 +26,7 @@ from holisbot.domain.time import iso_utc
 _TONE_KEY = "tono"
 _MODULE_PREFIX = "modulo:"
 _RULE_PREFIX = "regla:"
+_ANNOUNCED_KEY = "novedades:version"
 _ON, _OFF = "on", "off"
 
 
@@ -92,6 +93,17 @@ class FlavourRepository:
         """None goes back to the default."""
         text = "" if value is None else str(value)
         await self._set_or_clear(chat_id, f"{_RULE_PREFIX}{rule.value}", text, now)
+
+    async def announced(self, chat_id: int) -> str | None:
+        """The last version this chat was told about."""
+        row = await self._db.fetchone(
+            "SELECT value FROM chat_settings WHERE chat_id = ? AND key = ?",
+            (chat_id, _ANNOUNCED_KEY),
+        )
+        return None if row is None else str(row["value"])
+
+    async def set_announced(self, chat_id: int, version: str, now: datetime) -> None:
+        await self._set(chat_id, _ANNOUNCED_KEY, version, now)
 
     async def _set_or_clear(self, chat_id: int, key: str, value: str, now: datetime) -> None:
         if value:

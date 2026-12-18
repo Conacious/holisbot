@@ -177,3 +177,7 @@ config.toml
 
 # local secrets: tokens and the like
 do-not-commit*
+
+# written by CI for the image
+release.json
+release.md

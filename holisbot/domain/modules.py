@@ -31,6 +31,7 @@ class Module(StrEnum):
     RAFFLE = "sorteo"
     ON_THIS_DAY = "taldia"
     HALL = "hall"
+    NEWS = "novedades"
 
 
 OFF_BY_DEFAULT = frozenset(

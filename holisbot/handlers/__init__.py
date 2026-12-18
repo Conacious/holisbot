@@ -26,6 +26,7 @@ from holisbot.handlers.profiles import ProfileHandlers
 from holisbot.handlers.quedadas import QuedadaHandlers
 from holisbot.handlers.questions import QuestionHandlers
 from holisbot.handlers.raffle import RaffleHandlers
+from holisbot.handlers.releases import ReleaseHandlers
 from holisbot.handlers.reminders import ReminderHandlers
 from holisbot.handlers.silence import SilenceHandlers
 from holisbot.handlers.stats import StatsHandlers
@@ -65,6 +66,7 @@ class Handlers:
     flavour: FlavourHandlers
     questions: QuestionHandlers
     jabs: JabHandlers
+    releases: ReleaseHandlers
 
 
 def build_handlers(app: AppContext) -> Handlers:
@@ -95,4 +97,5 @@ def build_handlers(app: AppContext) -> Handlers:
         flavour=FlavourHandlers(app),
         questions=QuestionHandlers(app),
         jabs=JabHandlers(app),
+        releases=ReleaseHandlers(app),
     )
