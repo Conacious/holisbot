@@ -15,10 +15,11 @@ SHOW: Final = "fo"
 HIDE: Final = "fc"
 
 # "d" daily report and "w" weekly report, both keyed by an ISO date; "r" a window
-# report, keyed by a token into the cache because its text cannot be rebuilt.
-KINDS: Final = frozenset({"d", "w", "r"})
+# report, keyed by a token into the cache because its text cannot be rebuilt;
+# "j" a trial, keyed by its id.
+KINDS: Final = frozenset({"d", "w", "r", "j"})
 
-_DATA = re.compile(r"f([oc]):([dwr]):([0-9A-Za-z_-]{1,40})")
+_DATA = re.compile(r"f([oc]):([dwrj]):([0-9A-Za-z_-]{1,40})")
 
 
 def headline(text: str) -> str:

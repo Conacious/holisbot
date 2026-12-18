@@ -166,7 +166,7 @@ TABLES: tuple[TablePolicy, ...] = (
         name="trials",
         # Generated text about both parties: either one leaving deletes it.
         owner_columns=("winner_user_id", "loser_user_id"),
-        reference_columns=("requester_user_id",),
+        reference_columns=("requester_user_id", "contempt_user_id"),
         date_column="created_at",
         date_kind=DateKind.TIMESTAMP,
         retention=Retention.CONTENT,

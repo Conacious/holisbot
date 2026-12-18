@@ -22,24 +22,24 @@ from holisbot.domain.trials import (
     AppealVote,
     JudgedTrial,
     Refusal,
+    Tally,
     Trial,
     TrialStatus,
     VoteResult,
 )
 from holisbot.handlers.base import BaseHandler, BotSender
 from holisbot.handlers.cards import edit_card, edit_pressed, send_card
+from holisbot.rendering.folds import hide_data, parse, show_data
 from holisbot.rendering.trials import (
-    appeal_text,
     closed_appeal_text,
     court_busy_text,
     deliberating_text,
     opted_out_text,
     records_text,
     refusal_text,
-    settled_text,
     too_many_parties_text,
+    trial_text,
     unknown_party_text,
-    verdict_text,
 )
 from holisbot.services.games import GameLLM
 from holisbot.services.trials import TrialService
@@ -69,6 +69,25 @@ def _jury_markup(trial_id: int) -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+def trial_markup(trial: Trial, *, opened: bool) -> InlineKeyboardMarkup:
+    """The fold button, then whatever the trial's state still lets people press."""
+    if opened:
+        fold = InlineKeyboardButton("🔼 Ocultar", callback_data=hide_data("j", str(trial.id)))
+    else:
+        fold = InlineKeyboardButton("📖 Ver detalle", callback_data=show_data("j", str(trial.id)))
+    rows = [[fold]]
+    if trial.status is TrialStatus.FINAL:
+        rows += [list(row) for row in _appeal_markup(trial.id).inline_keyboard]
+    elif trial.status is TrialStatus.APPEALED:
+        rows += [list(row) for row in _jury_markup(trial.id).inline_keyboard]
+    return InlineKeyboardMarkup(rows)
+
+
+def is_opened(message: object) -> bool:
+    """Whether the card on screen is the whole ruling: only that one has the 📜 line."""
+    return "📜" in (getattr(message, "text", None) or "")
 
 
 class TrialHandlers(BaseHandler):
@@ -174,8 +193,8 @@ class TrialHandlers(BaseHandler):
             context,
             trial.chat_id,
             placeholder,
-            verdict_text(trial, names, judged),
-            _appeal_markup(trial.id),
+            trial_text(trial, names, Tally(), opened=False),
+            trial_markup(trial, opened=False),
         )
         if message_id is not None:
             await self._repo.set_message_id(trial.id, message_id)
@@ -249,11 +268,38 @@ class TrialHandlers(BaseHandler):
         if trial is None:
             return
         names = await self._names(trial)
-        if trial.status is TrialStatus.APPEALED:
-            tally = await self._repo.tally(trial_id)
-            await edit_pressed(query, appeal_text(trial, names, tally), _jury_markup(trial_id))
-        else:
-            await edit_pressed(query, settled_text(trial, names))
+        tally = await self._repo.tally(trial_id)
+        # A press keeps the card as it was open: a vote must not hide the case.
+        opened = is_opened(query.message)
+        await edit_pressed(
+            query,
+            trial_text(trial, names, tally, opened=opened),
+            trial_markup(trial, opened=opened),
+        )
+
+    async def fold_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        query = update.callback_query
+        if query is None:
+            return
+        chat_id = self.chat_id(update)
+        parsed = parse(query.data or "")
+        if chat_id is None or parsed is None or parsed[1] != "j" or not parsed[2].isdigit():
+            await query.answer()
+            return
+
+        trial = await self._repo.get(chat_id, int(parsed[2]))
+        if trial is None:
+            await query.answer("Esa sentencia ya no está.", show_alert=True)
+            return
+        await query.answer()
+        opened = parsed[0] == "show"
+        names = await self._names(trial)
+        tally = await self._repo.tally(trial.id)
+        await edit_pressed(
+            query,
+            trial_text(trial, names, tally, opened=opened),
+            trial_markup(trial, opened=opened),
+        )
 
     # -- periodic job ------------------------------------------------------
 
@@ -278,7 +324,11 @@ class TrialHandlers(BaseHandler):
             return
         names = await self._names(closed.trial)
         await edit_card(
-            context, chat_id, closed.trial.message_id, settled_text(closed.trial, names)
+            context,
+            chat_id,
+            closed.trial.message_id,
+            trial_text(closed.trial, names, closed.tally, opened=False),
+            trial_markup(closed.trial, opened=False),
         )
         await self.say(context, chat_id, closed_appeal_text(closed, names))
 
