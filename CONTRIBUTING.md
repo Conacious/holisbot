@@ -18,8 +18,39 @@ make install     # needs uv; it brings Python 3.15
 make check       # private data, lint, types and tests: what CI runs
 ```
 
-Nothing needs a token or an API key until you run the bot. For that, make a bot
-of your own with @BotFather and a group with nobody else in it.
+Nothing needs a token or an API key: the tests use a fake Telegram.
+
+## Trying your branch in a real group
+
+If you are a collaborator, you don't have to run the bot yourself. The project's
+test bot lives in its own test group, with the LLM on:
+
+1. Push your branch.
+2. **Actions → Try on the test bot → Run workflow**, and choose your branch.
+3. In about five minutes the test bot runs it and posts in its group:
+   «🧪 En pruebas: la rama … de …», with the "Para el grupo" of your pull
+   request if you have opened one.
+
+There is one test bot: whoever tries a branch last has it, and merging anything
+to main puts main back. A branch that changes the database schema is fine: the
+next one to run there finds the newer database set aside and starts empty.
+
+Approving and merging is releasing. The owner does both, and the change reaches
+the real group a few minutes later. So a new feature is best **off by default**
+(`OFF_BY_DEFAULT` in `domain/modules.py`): switch it on in the test group with
+`/ajustes activar …`, and in the real one once it works.
+
+Running it on your own machine is still possible: make a bot of your own with
+@BotFather, turn privacy mode off and use a group of your own. Never the test
+bot's token while it runs on the server: two copies steal each other's messages.
+
+## Pull requests
+
+- `make check` passes.
+- Fill in **"Para el grupo"**: one or two sentences in Spanish, for the group. It
+  is what the bot announces when the version goes out. Leave it empty if they
+  would not notice.
+- Label it `minor` (or `major`) if it deserves more than a patch version.
 
 ## What a change has to respect
 

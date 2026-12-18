@@ -1,0 +1,65 @@
+name: Try on the test bot
+
+# Actions > "Try on the test bot" > Run workflow, choosing your branch. Builds it
+# and puts it on the test bot, which tells its group what it is running. No tag,
+# no release, nothing in production: that only happens when main moves.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    name: Build and deploy to the test bot
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    # Shared with main's deploy, so the two never push deploy-dev at once.
+    concurrency: { group: deploy-branch, cancel-in-progress: false }
+    permissions:
+      contents: write # push deploy-dev; the deploy branch of production is out of reach
+      packages: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: What is being tried
+        run: |
+          python3 scripts/release_notes.py --preview "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$GITHUB_ACTOR" release.json
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >>"$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ env.IMAGE }}:try-${{ github.sha }}
+          cache-from: |
+            type=gha,scope=amd64
+            type=gha,scope=arm64
+
+      - name: Deploy to the test bot
+        run: scripts/publish_manifests.sh dev "$DIGEST" "try $GITHUB_REF_NAME by $GITHUB_ACTOR"
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}

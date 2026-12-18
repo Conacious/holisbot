@@ -1,6 +1,10 @@
 """The next version and what changed since the last one. Standard library only.
 
     python3 scripts/release_notes.py <owner/repo> release.json release.md
+    python3 scripts/release_notes.py --preview <owner/repo> <branch> <login> release.json
+
+The second form is for a branch tried on the test bot: no version of its own,
+just who is trying what. The note comes from the branch's open pull request.
 
 Changes are the pull requests merged since the last ``v*`` tag, read from the
 squash-merge titles ("Title (#12)") and from GitHub with the job's token. A PR
@@ -17,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -101,7 +106,42 @@ def markdown(release: dict[str, object]) -> str:
     return "\n".join(lines) or "No pull requests since the last release."
 
 
+def _get(repo: str, path: str) -> object:
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/{path}",
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+def preview(repo: str, branch: str, login: str, json_path: str) -> int:
+    owner = repo.split("/")[0]
+    query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "open"})
+    pulls = _get(repo, f"pulls?{query}")
+    body = str(pulls[0].get("body") or "") if isinstance(pulls, list) and pulls else ""
+    release = {
+        "version": last_tag() or "v{}.{}.{}".format(*FIRST),
+        "preview": {
+            "branch": branch,
+            "author": login,
+            "commit": git("rev-parse", "HEAD").strip(),
+            "subject": git("log", "-1", "--format=%s").strip(),
+            "note": group_note(body),
+        },
+        "changes": [],
+    }
+    Path(json_path).write_text(json.dumps(release, ensure_ascii=False, indent=2) + "\n")
+    print(release["version"])
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1] == "--preview":
+        return preview(*sys.argv[2:6])
     repo, json_path, markdown_path = sys.argv[1:4]
     since = last_tag()
     found = changes(repo, since)

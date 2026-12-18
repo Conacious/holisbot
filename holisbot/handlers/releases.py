@@ -31,13 +31,13 @@ class ReleaseHandlers(BaseHandler):
             return
         for chat_id in sorted(self.app.settings.telegram.allowed_chat_ids):
             try:
-                if await self.app.flavour.announced(chat_id) == release.version:
+                if await self.app.flavour.announced(chat_id) == release.key:
                     continue
                 # Marked even when there is nothing to say, so a later restart
                 # does not go back to it.
-                if release.notes and await self.app.flavour.module_on(chat_id, Module.NEWS):
+                if release.worth_telling and await self.app.flavour.module_on(chat_id, Module.NEWS):
                     await self.say(sender, chat_id, self._text(release))
-                await self.app.flavour.set_announced(chat_id, release.version, self.app.clock.now())
+                await self.app.flavour.set_announced(chat_id, release.key, self.app.clock.now())
             except Exception:
                 # Not marked: the next start tries again.
                 logger.exception("could not announce %s in a chat", release.version)
