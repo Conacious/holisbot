@@ -14,6 +14,7 @@ from holisbot.handlers.charts import ChartHandlers
 from holisbot.handlers.coins import CoinHandlers
 from holisbot.handlers.duels import DuelHandlers
 from holisbot.handlers.flavour import FlavourHandlers
+from holisbot.handlers.folds import FoldHandlers
 from holisbot.handlers.hall import HallHandlers
 from holisbot.handlers.ingest import IngestHandlers
 from holisbot.handlers.jabs import JabHandlers
@@ -69,6 +70,7 @@ class Handlers:
     jabs: JabHandlers
     releases: ReleaseHandlers
     plants: PlantHandlers
+    folds: FoldHandlers
 
 
 def build_handlers(app: AppContext) -> Handlers:
@@ -101,4 +103,5 @@ def build_handlers(app: AppContext) -> Handlers:
         jabs=JabHandlers(app),
         releases=ReleaseHandlers(app),
         plants=PlantHandlers(app),
+        folds=FoldHandlers(app),
     )

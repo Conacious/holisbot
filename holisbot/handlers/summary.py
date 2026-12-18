@@ -17,7 +17,8 @@ from telegram.ext import ContextTypes
 
 from holisbot.domain.stats import summarize_messages
 from holisbot.handlers.base import BaseHandler
-from holisbot.rendering.format import split_message
+from holisbot.handlers.folds import show_markup
+from holisbot.rendering.folds import headline
 from holisbot.rendering.reports import window_report
 from holisbot.services.summarizer import NullSummarizer
 from holisbot.services.windows import BUTTON_LABELS, WINDOW_KEYS, build_window
@@ -107,14 +108,13 @@ class SummaryHandlers(BaseHandler):
                 logger.warning("summary for chat %s finished without a message to edit", chat_id)
                 return
 
-            chunks = split_message(report)
+            # The report opens on tap; the cache keeps its summary for that tap.
+            folded, markup = headline(report), show_markup("r", self.app.folds.put(chat_id, report))
             try:
-                await message.edit_text(chunks[0], parse_mode=ParseMode.HTML)
+                await message.edit_text(folded, parse_mode=ParseMode.HTML, reply_markup=markup)
             except BadRequest:
                 # Editing fails when nothing changed; a fresh message beats silence.
-                await message.reply_text(chunks[0], parse_mode=ParseMode.HTML)
-            for chunk in chunks[1:]:
-                await message.reply_text(chunk, parse_mode=ParseMode.HTML)
+                await message.reply_text(folded, parse_mode=ParseMode.HTML, reply_markup=markup)
         except Exception:
             logger.exception("summary failed for chat %s (window %s)", chat_id, key)
             await self._report_error(update)

@@ -36,6 +36,7 @@ from holisbot.domain.ports import (
 from holisbot.domain.time import ChatClock, parse_iso_utc
 from holisbot.services.catalog import ModelCatalog
 from holisbot.services.duels import DuelService
+from holisbot.services.folds import ReportCache
 from holisbot.services.llm import LLMGateway, OpenRouterClient
 from holisbot.services.privacy import PrivacyService
 from holisbot.services.summarizer import NullSummarizer, Summarizer
@@ -84,6 +85,7 @@ class AppContext:
     summarizer: Summarizer
     catalog: ModelCatalog | None = None
     summary_cooldown: float = 3.0
+    folds: ReportCache = field(default_factory=ReportCache, repr=False)
     _started: bool = field(default=False, repr=False)
     _summary_inflight: set[int] = field(default_factory=set, repr=False)
     _summary_last: dict[int, float] = field(default_factory=dict, repr=False)

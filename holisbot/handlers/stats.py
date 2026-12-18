@@ -8,6 +8,8 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from holisbot.handlers.base import BaseHandler
+from holisbot.handlers.folds import show_markup
+from holisbot.rendering.folds import headline
 from holisbot.rendering.reports import top_report, unknown_date_text
 from holisbot.services.dates import parse_local_date
 from holisbot.services.reports import day_report_for, week_report_for
@@ -29,7 +31,7 @@ class StatsHandlers(BaseHandler):
             day = parsed
 
         report = await day_report_for(self.app.messages, chat_id, day)
-        await self.reply(update, report)
+        await self.reply(update, headline(report), show_markup("d", day.isoformat()))
 
     async def weekly(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         chat_id = self.chat_id(update)
@@ -40,7 +42,8 @@ class StatsHandlers(BaseHandler):
         if context.args and context.args[0].lower() in {"pasada", "anterior", "last"}:
             start -= timedelta(days=7)
 
-        await self.reply(update, await week_report_for(self.app.messages, chat_id, start))
+        report = await week_report_for(self.app.messages, chat_id, start)
+        await self.reply(update, headline(report), show_markup("w", start.isoformat()))
 
     async def top(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         chat_id = self.chat_id(update)
