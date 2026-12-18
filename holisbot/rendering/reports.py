@@ -10,7 +10,6 @@ from holisbot.domain.stats import rank_icon
 from holisbot.rendering.format import (
     bar,
     escape,
-    expandable,
     format_date,
     format_date_range,
     format_weekday,
@@ -64,8 +63,8 @@ def day_report(stats: DayStats) -> str:
             f"<b>Hora punta:</b> {stats.busiest_hour:02d}:00 ({stats.busiest_hour_count}) 🕰️"
         )
 
-    lines += ["", "<b>Por hora</b>", *expandable(_hour_lines(stats))]
-    lines += ["", "<b>Top del día</b>", *expandable(_ranking_lines(stats.per_user))]
+    lines += ["", "<b>Por hora</b>", *_hour_lines(stats)]
+    lines += ["", "<b>Top del día</b>", *_ranking_lines(stats.per_user)]
     lines += ["", "¡Que el ritmo no pare!"]
     return "\n".join(lines)
 
@@ -110,9 +109,9 @@ def week_report(stats: RangeStats, *, sections: Sequence[str] = ()) -> str:
     if stats.media:
         lines.append(f"<b>Multimedia:</b> {stats.media} 🖼️")
 
-    lines += ["", "<b>Por día</b>", *expandable(day_lines)]
-    lines += ["", "<b>Por hora</b>", *expandable(_hour_lines(stats))]
-    lines += ["", "<b>Top de la semana</b>", *expandable(_ranking_lines(stats.per_user))]
+    lines += ["", "<b>Por día</b>", *day_lines]
+    lines += ["", "<b>Por hora</b>", *_hour_lines(stats)]
+    lines += ["", "<b>Top de la semana</b>", *_ranking_lines(stats.per_user)]
     lines += [*extras, "", "¡Que el ritmo no pare!"]
     return "\n".join(lines)
 
@@ -159,8 +158,8 @@ def window_report(
     elif summary_failed:
         lines += ["", "⚠️ La IA no ha podido escribir el resumen. Te dejo los números."]
 
-    lines += ["", "<b>Por hora</b>", *expandable(_hour_lines(stats))]
-    lines += ["", "<b>Quién habló</b>", *expandable(_ranking_lines(stats.per_user))]
+    lines += ["", "<b>Por hora</b>", *_hour_lines(stats)]
+    lines += ["", "<b>Quién habló</b>", *_ranking_lines(stats.per_user)]
     return "\n".join(lines)
 
 

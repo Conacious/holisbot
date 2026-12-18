@@ -16,7 +16,7 @@ from holisbot.domain.trials import (
     TrialStatus,
 )
 from holisbot.rendering.coins import coins
-from holisbot.rendering.format import escape, expandable, plural
+from holisbot.rendering.format import escape, plural
 from holisbot.rendering.titles import display_name
 
 Names = Mapping[int, str]
@@ -39,7 +39,7 @@ def verdict_text(trial: Trial, names: Names, judged: JudgedTrial | None = None) 
         f"🏆 Gana: {_name(names, trial.winner_user_id)}",
         f"🤡 Pierde: {_name(names, trial.loser_user_id)}",
         "",
-        *expandable([f"📜 {escape(trial.ruling)}"]),
+        f"📜 {escape(trial.ruling)}",
     ]
     if trial.fallacy:
         lines += ["", f"🧠 <b>Cuñadez del día:</b> {escape(trial.fallacy)}"]
