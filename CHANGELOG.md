@@ -14,8 +14,11 @@ Primera versión de Holisbot, a partir de statisbot (ver `NOTICE.md`).
 - Fuera: plantas, misiones, preguntas sin responder, mapa de calor y palabra de
   la semana. Los datos que hubiera se conservan.
 - Abre una base de datos de statisbot v15 sin perder nada.
-- Manifiestos de Kubernetes y despliegue con Argo CD: cada merge va al bot de pruebas
-  y cada tag `v*`, a producción.
+- Manifiestos de Kubernetes y despliegue con Argo CD. Cada merge aprobado es una
+  versión: va al bot de pruebas y a producción, con su tag y su página de release.
+- El bot cuenta en el grupo qué trae cada versión nueva y quién lo hizo, con lo que
+  cada PR pone en «Para el grupo». `/novedades` lo repite; se apaga con
+  `/ajustes desactivar novedades`.
 - `python -m holisbot.health --live` para reiniciar el bot solo si se cuelga.
 - El juez conoce los perfiles de quienes discuten: para la guasa, no para decidir.
 - El menú de comandos se configura solo en cada grupo, según lo que tenga encendido.

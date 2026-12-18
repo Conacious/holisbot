@@ -97,3 +97,8 @@ sleep_hour = 23
 # pregunta = ["¿Quién perdería las llaves dos veces en un día?"]
 # marron = ["la barbacoa en la azotea"]
 # silencio = ["¿Otra vez viendo series sin avisar?"]
+
+[release]
+# The post about each new version credits GitHub logins; give them the names the
+# group knows.
+# authors = { "your-github-login" = "Ana" }

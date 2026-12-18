@@ -22,6 +22,8 @@ from holisbot.domain.flavour import MAX_SETTING, GroupStyle, Tone, clean_setting
 from holisbot.domain.house import MAX_LINE, RULES, GroupDefaults, LineKind, Rule, valid_rule
 from holisbot.domain.modules import Module
 
+MAX_AUTHOR = 40
+
 
 class RoleConfig(BaseModel):
     """Floors for a model role, and optionally which models to try first."""
@@ -220,6 +222,25 @@ class SilenceConfig(BaseModel):
         return self
 
 
+class ReleaseConfig(BaseModel):
+    """The post about each new version. Switched off per chat with /ajustes."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # Written by CI into the image; a local build has none and announces nothing.
+    path: Path = Path("/app/meta/release.json")
+    # GitHub login -> the name the group knows. Unlisted logins show as they are.
+    authors: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("authors")
+    @classmethod
+    def _short_names(cls, value: dict[str, str]) -> dict[str, str]:
+        for login, name in value.items():
+            if not 0 < len(name.strip()) <= MAX_AUTHOR:
+                raise ValueError(f"the name for {login!r} must be 1-{MAX_AUTHOR} characters")
+        return {login: name.strip() for login, name in value.items()}
+
+
 class GroupConfig(BaseModel):
     """How every group starts. Each one changes it for itself with /ajustes and /frases.
 
@@ -308,6 +329,7 @@ class Settings(BaseSettings):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     silence: SilenceConfig = Field(default_factory=SilenceConfig)
     group: GroupConfig = Field(default_factory=GroupConfig)
+    release: ReleaseConfig = Field(default_factory=ReleaseConfig)
 
     @classmethod
     def settings_customise_sources(

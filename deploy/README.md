@@ -1,13 +1,15 @@
 # Deployment
 
 ```
-PR -> checks -> merge -> image -> holisbot-dev      (automatic)
-                                       |
-                              git tag v1.2.0 -> holisbot   (the same image)
+PR -> checks -> the owner approves -> merge -> image -> holisbot-dev and holisbot
+                                                    -> tag v0.4.2 and its release page
 ```
 
-CI renders `deploy/dev` or `deploy/prod` with the image pinned by digest and
-commits it to the `deploy` branch. Argo CD, inside the cluster, watches that
+Approving and merging is releasing. CI picks the version from the pull requests
+since the last tag (label one `minor` or `major` to bump more than the patch),
+puts it and their "Para el grupo" sections into the image, and renders
+`deploy/dev` and `deploy/prod` with the image pinned by digest into the `deploy`
+branch. Argo CD, inside the cluster, watches that
 branch and applies it. GitHub never has access to the cluster.
 
 Argo CD can only touch Deployments, volume claims and network policies in
@@ -42,10 +44,9 @@ How every group starts (`HOLISBOT_GROUP__...`) can go in the same file: see
 
 ### Production
 
-It does not exist until the first tag. Only the repository's admins can create one.
+Every merge already renders it; it runs once it has its secret:
 
 ```bash
-git tag v1.0.0 origin/main && git push origin v1.0.0      # wait for the Release workflow
 deploy/bootstrap.sh prod do-not-commit-prod.env
 ```
 
@@ -56,6 +57,17 @@ other's messages.
 
 Try the version first, with the **Deployment test** workflow: *Run workflow* takes
 the k3s image. Then `deploy/data.sh save` for each environment before upgrading.
+
+### Who can do what
+
+The `deploy` branch and `v*` tags only take pushes from the deploy key, whose
+private half is the `DEPLOY_KEY` secret of the `production` environment, which
+only `main` can use. A pull request cannot reach it, so it cannot deploy.
+
+Pull requests come only from collaborators, and main takes one only with the
+approval of a code owner (`.github/CODEOWNERS`). Admins may merge their own
+through a pull request, checks green. `scripts/setup_github.sh` sets all of it
+up, as the admin; `--rotate` replaces the deploy key.
 
 ## Day to day
 

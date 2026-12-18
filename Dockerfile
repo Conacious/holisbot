@@ -30,6 +30,10 @@ WORKDIR /app
 
 COPY --from=builder --chown=holisbot:holisbot /app /app
 
+# Which version this is and what changed, written by CI. Absent in a local build:
+# pyproject.toml is only there so that the pattern always matches something.
+COPY pyproject.toml release.jso[n] /app/meta/
+
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

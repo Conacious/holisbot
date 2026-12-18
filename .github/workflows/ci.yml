@@ -110,10 +110,35 @@ jobs:
         env:
           RESULT: ${{ needs.build.result }}
 
+  # Main only, from here on. Runs of main queue up (see concurrency), so each
+  # one sees the tags of the one before.
+  version:
+    name: Version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: notes
+        run: echo "version=$(python3 scripts/release_notes.py "$GITHUB_REPOSITORY" release.json release.md)" >>"$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release.*
+
   publish:
     name: Publish image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [quality, image]
+    needs: [quality, image, version]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -122,6 +147,11 @@ jobs:
       digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The bot reads it to announce the version it runs.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -148,6 +178,7 @@ jobs:
           tags: |
             type=raw,value=main
             type=sha,format=long
+            type=raw,value=${{ needs.version.outputs.version }}
 
       - name: Build and push
         id: push
@@ -162,16 +193,43 @@ jobs:
             type=gha,scope=amd64
             type=gha,scope=arm64
 
-  # Every merge reaches the test bot. Production waits for a tag: release.yml.
-  deploy-dev:
-    name: Deploy to dev
-    needs: [publish]
+  # Your approval is the release: the test bot and production get the same image,
+  # then the tag and the release page. Only main can use this environment, and
+  # only its deploy key can write the deploy branch and v* tags.
+  deploy:
+    name: Deploy and release
+    needs: [publish, version]
     runs-on: ubuntu-latest
+    environment: production
     concurrency: { group: deploy-branch, cancel-in-progress: false }
     permissions:
-      contents: write
+      contents: write # the release page; pushes go through the deploy key
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - run: scripts/deploy_key.sh
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
       - run: scripts/publish_manifests.sh dev "$DIGEST"
         env:
           DIGEST: ${{ needs.publish.outputs.digest }}
+      - run: scripts/publish_manifests.sh prod "$DIGEST"
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+      - name: Tag and release
+        # Safe to re-run: what is already there is left alone.
+        run: |
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            git tag "$VERSION" "$GITHUB_SHA"
+            git push origin "refs/tags/$VERSION"
+          fi
+          gh release view "$VERSION" >/dev/null 2>&1 ||
+            gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/release/release.md"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
