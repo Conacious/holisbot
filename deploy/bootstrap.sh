@@ -37,7 +37,17 @@ check_cluster() {
   fi
 }
 
+# A ClusterRoleBinding left by an older Argo CD would hand these service
+# accounts the whole cluster, whatever roles.yaml says.
+check_no_cluster_rights() {
+  local found
+  found=$(kubectl get clusterrolebindings -o jsonpath='{range .items[*]}{.metadata.name}{" "}{range .subjects[*]}{.namespace}{" "}{end}{"\n"}{end}' |
+    awk '{ for (i = 2; i <= NF; i++) if ($i == "argocd") { print $1; break } }' | tr '\n' ' ')
+  [[ -z $found ]] || die "these give Argo CD the whole cluster; delete them first: $found"
+}
+
 install_argocd() {
+  check_no_cluster_rights
   kubectl apply -f deploy/argocd/namespaces.yaml
   kubectl apply -f deploy/argocd/roles.yaml
   kubectl apply --server-side -k deploy/argocd

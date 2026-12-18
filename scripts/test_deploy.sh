@@ -34,6 +34,13 @@ docker exec "$name" cat /etc/rancher/k3s/k3s.yaml | sed "s/:6443/:$port/" >"$KUB
 retry kubectl get storageclass local-path
 retry kubectl wait --for=condition=Ready nodes --all --timeout=5s
 
+step "Leftovers of a cluster-wide Argo CD stop the install"
+kubectl create clusterrolebinding argocd-old --clusterrole=cluster-admin \
+  --serviceaccount=argocd:argocd-application-controller >/dev/null
+if deploy/bootstrap.sh argocd --yes >"$tmp/out" 2>&1; then exit 1; fi
+grep -q "delete them first: argocd-old" "$tmp/out"
+kubectl delete clusterrolebinding argocd-old >/dev/null
+
 step "Argo CD, twice: it must be safe to repeat"
 deploy/bootstrap.sh argocd --yes
 deploy/bootstrap.sh argocd --yes >/dev/null
