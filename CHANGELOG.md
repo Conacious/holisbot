@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- Los informes largos (resumen del día, semanal, por tramo) y la sentencia de
+  `/juicio` se pliegan: el titular y los totales se ven, y el detalle se despliega
+  al pulsar en la flecha.
+
 - Los colaboradores pueden probar su rama en el bot de pruebas sin mergear: el
   bot avisa en su grupo de qué rama está probando y de quién es.
 

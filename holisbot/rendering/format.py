@@ -8,17 +8,25 @@ is no Markdown dialect to get lost in.
 from __future__ import annotations
 
 import html
+from collections.abc import Sequence
 from datetime import date
 
 TELEGRAM_LIMIT = 4096
 BAR_WIDTH = 12
 BAR_CHAR = "█"
 WEEKDAYS_ES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+EXPANDABLE_OPEN = "<blockquote expandable>"
+EXPANDABLE_CLOSE = "</blockquote>"
 
 
 def escape(value: object) -> str:
     """Escape text for Telegram's HTML parse mode."""
     return html.escape(str(value), quote=False)
+
+
+def expandable(lines: Sequence[str]) -> list[str]:
+    """Lines Telegram folds behind an arrow: whoever wants them taps to open them."""
+    return [EXPANDABLE_OPEN, *lines, EXPANDABLE_CLOSE]
 
 
 def format_date(day: date) -> str:
@@ -94,15 +102,19 @@ def split_message(text: str, limit: int = TELEGRAM_LIMIT) -> list[str]:
     """Split on line boundaries so tags are never cut in half.
 
     Our reports put one self-contained line per element, which is what makes
-    this safe: no chunk ever contains half a tag. ``limit`` is in UTF-16 code
+    this safe: no chunk ever contains half a tag. An expandable quote that does
+    not fit is closed at the end of its chunk and reopened at the start of the
+    next one, so each message stays valid HTML. ``limit`` is in UTF-16 code
     units, the same unit Telegram enforces.
     """
     if utf16_length(text) <= limit:
         return [text]
 
+    closing = EXPANDABLE_CLOSE
     chunks: list[str] = []
     current: list[str] = []
     size = 0
+    quoted = False  # the next line sits inside an expandable quote
 
     for line in text.split("\n"):
         while utf16_length(line) > limit:
@@ -115,14 +127,23 @@ def split_message(text: str, limit: int = TELEGRAM_LIMIT) -> list[str]:
             line = line[cut:]
 
         width = utf16_length(line)
+        # Room for the closing tag too, unless this line is the one that closes.
+        reserve = utf16_length(closing) if quoted and line != closing else 0
         added = width + (1 if current else 0)
-        if size + added > limit and current:
+        if size + added + reserve > limit and current:
+            if quoted:
+                current.append(closing)
             chunks.append("\n".join(current))
-            current, size = [], 0
-            added = width
+            current = [EXPANDABLE_OPEN] if quoted else []
+            size = utf16_length(EXPANDABLE_OPEN) if quoted else 0
+            added = width + (1 if current else 0)
 
         current.append(line)
         size += added
+        if line == EXPANDABLE_OPEN:
+            quoted = True
+        elif line == closing:
+            quoted = False
 
     if current:
         chunks.append("\n".join(current))

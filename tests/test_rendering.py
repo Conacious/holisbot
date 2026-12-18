@@ -7,7 +7,15 @@ from datetime import UTC, date, datetime, timedelta
 from holisbot.domain.models import UserCount
 from holisbot.domain.modules import Module
 from holisbot.domain.stats import summarize_day, summarize_range
-from holisbot.rendering.format import bar, escape, plural, split_message
+from holisbot.rendering.format import (
+    EXPANDABLE_CLOSE,
+    EXPANDABLE_OPEN,
+    bar,
+    escape,
+    expandable,
+    plural,
+    split_message,
+)
 from holisbot.rendering.reports import (
     day_report,
     forget_text,
@@ -201,3 +209,36 @@ def test_forget_text_claims_backup_deletion_only_when_it_worked() -> None:
     assert "1 copia de seguridad" in broken
     assert "administrador" in broken
     assert "También los he borrado" not in broken
+
+
+def test_split_closes_and_reopens_an_expandable_quote() -> None:
+    lines = [f"línea {index} " + "x" * 60 for index in range(80)]
+    text = "cabecera\n" + "\n".join(expandable(lines))
+    chunks = split_message(text, limit=500)
+
+    assert len(chunks) > 1
+    assert all(len(chunk.encode("utf-16-le")) // 2 <= 500 for chunk in chunks)
+    for chunk in chunks:
+        assert chunk.count(EXPANDABLE_OPEN) == chunk.count(EXPANDABLE_CLOSE) <= 1
+    assert sum(chunk.count("línea ") for chunk in chunks) == 80
+
+
+def test_day_report_folds_the_hours_and_the_ranking(make_message) -> None:
+    messages = [
+        make_message(
+            message_id=index,
+            user_id=index,
+            username=f"Persona{index}",
+            ts_utc=datetime(2026, 6, 1, index, 0, tzinfo=UTC),
+        )
+        for index in range(1, 8)
+    ]
+    report = day_report(summarize_day(DAY, messages))
+
+    assert report.count(EXPANDABLE_OPEN) == 2
+    head, _, folded = report.partition(EXPANDABLE_OPEN)
+    # The headline and the totals stay visible; the long parts open on tap.
+    assert "<b>Total:</b> 7 mensajes" in head
+    assert "<code>03:00</code>" not in head
+    assert "<code>03:00</code>" in folded
+    assert "Persona1" not in head
